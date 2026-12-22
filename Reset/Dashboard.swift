@@ -37,7 +37,7 @@ struct Home: View {
         .sensoryFeedback(.selection,trigger:tab)
         .buttonStyle(Press())
         .onAppear { focus = store.data.session?.slot ?? p.order.first(where:{!store.done.contains($0)}) ?? 0 }
-        .fullScreenCover(isPresented:$editing) { Setup(editing:true) }
+        .fullScreenCover(isPresented:$editing) { Setup(editing:true).preferredColorScheme(.light) }
         .alert("Reset",isPresented:Binding(get:{store.notice != nil},set:{ if !$0 {store.notice = nil} })) {
             Button("OK") { store.notice = nil }
         } message: { Text(store.notice ?? "") }
@@ -67,9 +67,9 @@ struct Home: View {
                         CheckRow(title:chore,detail:"+\(Charge.worth(Charge.chore,start:p.startingCharge))%",icon:"house",color:.leaf,
                                  done:store.choresDone.contains(chore),checkLabel:chore) {store.toggleChore(chore)}
                     }
-                }.padding(.vertical,6).background(Color.panel,in:RoundedRectangle(cornerRadius:20))
+                }.padding(.vertical,6).background(Color.panel,in:RoundedRectangle(cornerRadius:24))
                 Button {extras = true} label:{
-                    Text("Challenges & extra tasks").small(15).foregroundStyle(Color.violet).frame(maxWidth:.infinity,minHeight:44)
+                    Text("Challenges & extra tasks").small(15).tile()
                 }
                 .sheet(isPresented:$extras){
                     NavigationStack {
@@ -162,7 +162,7 @@ struct TaskList: View {
                 } else {
                     Color.clear.frame(width:44,height:1)
                 }
-            }.background(Color.panel,in:RoundedRectangle(cornerRadius:14))
+            }.background(Color.panel,in:RoundedRectangle(cornerRadius:24))
         }
     }
 }
@@ -199,7 +199,7 @@ struct Planner: View {
                     Color.clear.frame(width:44,height:1)
                     TextField("Add a task",text:$text).submitLabel(.done).onSubmit(add).multilineTextAlignment(.center)
                     Button(action:add) { Image(systemName:"plus.square.fill").font(.title).foregroundStyle(text.clean.isEmpty ? Color.ash:Color.leaf).frame(width:44,height:44) }.accessibilityLabel("Add task").disabled(text.clean.isEmpty)
-                }.background(Color.panel,in:RoundedRectangle(cornerRadius:14))
+                }.background(Color.panel,in:RoundedRectangle(cornerRadius:24))
                 TaskList(key:key,canEdit:true)
                 DisclosureGroup("Practice exercises"){Week(p:store.profile).padding(.top,12)}.font(.label(16,.medium)).padding(.top,14)
                 DisclosureGroup("Preferences") {
@@ -212,7 +212,7 @@ struct Planner: View {
                             store.data.draft = p
                             store.data.page = 0
                             editing = true
-                        }.frame(maxWidth:.infinity,minHeight:46).foregroundStyle(Color.leaf)
+                        }.foregroundStyle(Color.leaf).tile()
                     }.padding(.top,10)
                 }
                 }.multilineTextAlignment(.center).padding(.horizontal,18).padding(.bottom,18)
@@ -269,14 +269,14 @@ struct Journal:View {
                     MountainHeader(scene:.forMood(entry.mood),caption:selected.formatted(.dateTime.weekday(.wide)),title:"My notebook",framing:.compact).padding(.horizontal,-18)
                     }
                     ZStack {
-                        Button {field = nil;archive = true} label:{Image(systemName:"books.vertical").frame(width:44,height:44)}.accessibilityLabel("All entries")
+                        Button {field = nil;archive = true} label:{Image(systemName:"books.vertical").frame(width:44,height:44).resetGlass(16)}.accessibilityLabel("All entries")
                             .frame(maxWidth:.infinity,alignment:.trailing)
                     HStack {
-                        Button {turn(-1)} label:{Image(systemName:"chevron.left").frame(width:44,height:44)}.accessibilityLabel("Previous day")
+                        Button {turn(-1)} label:{Image(systemName:"chevron.left").frame(width:44,height:44).resetGlass(16)}.accessibilityLabel("Previous day")
                     Button { field = nil; showDates = true } label: {
                         Label(selected.formatted(date:.abbreviated,time:.omitted),systemImage:"calendar")
                             .font(.label(15,.bold)).foregroundStyle(Landscape.forMood(entry.mood).accent)
-                            .frame(minHeight:44).padding(.horizontal,16).resetGlass(14)
+                            .frame(minHeight:44).padding(.horizontal,16).resetGlass()
                     }.accessibilityLabel("Journal date")
                         .accessibilityValue(selected.formatted(date:.long,time:.omitted))
                         .sheet(isPresented:$showDates) {
@@ -290,7 +290,7 @@ struct Journal:View {
                                 }.padding(20)
                             }.presentationDetents([.height(520),.large]).presentationBackground(Color.paper)
                         }
-                        Button {turn(1)} label:{Image(systemName:"chevron.right").frame(width:44,height:44)}.accessibilityLabel("Next day").disabled(Calendar.current.isDateInToday(selected))
+                        Button {turn(1)} label:{Image(systemName:"chevron.right").frame(width:44,height:44).resetGlass(16)}.accessibilityLabel("Next day").disabled(Calendar.current.isDateInToday(selected))
                     }
                     }
                 }
@@ -304,7 +304,7 @@ struct Journal:View {
                             withAnimation(.bouncy){store.save(next,for:key)}
                         } label:{
                             let color = Landscape.forMood(i).accent
-                            Image(systemName:["cloud.heavyrain","cloud.rain","cloud","cloud.sun","sun.max"][i]).icon(23,.medium).foregroundStyle(entry.mood == i ? Color.paper:color).frame(maxWidth:.infinity,minHeight:44).background(entry.mood == i ? color:Color.clear,in:RoundedRectangle(cornerRadius:16))
+                            Image(systemName:["cloud.heavyrain","cloud.rain","cloud","cloud.sun","sun.max"][i]).icon(23,.medium).foregroundStyle(entry.mood == i ? Color.white:color).frame(maxWidth:.infinity,minHeight:48).soft(entry.mood == i ? color:.panel,tint:entry.mood == i ? color:nil,radius:20)
                         }.accessibilityLabel(moods[i]).accessibilityAddTraits(entry.mood == i ? .isSelected:[])
                     }
                 }
@@ -342,7 +342,7 @@ struct Journal:View {
                         Text("\(entry.text.split(whereSeparator:\.isWhitespace).count) words")
                         if store.data.entries?[key] != nil {Text("Saved").foregroundStyle(Color.leaf)}
                     }.small(12).foregroundStyle(Color.ash)
-                }.padding(20).background(Color.panel,in:RoundedRectangle(cornerRadius:20))
+                }.padding(20).background(Color.panel,in:RoundedRectangle(cornerRadius:24))
             }.padding(.horizontal,18).padding(.bottom,18)
         }.landscapeTop(.forMood(entry.mood)).scrollDismissesKeyboard(.interactively)
             .toolbar { ToolbarItemGroup(placement:.keyboard){Spacer();Button("Done",systemImage:"checkmark"){field = nil}.labelStyle(.iconOnly)} }

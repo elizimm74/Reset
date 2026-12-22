@@ -23,7 +23,7 @@ struct TimeChoice: View {
             }
             .padding(.horizontal,prominent ? 22:13).frame(minHeight:prominent ? 50:44)
             .foregroundStyle(prominent ? scene.accent:.ink)
-            .background(prominent ? scene.accent.opacity(0.13):Color.line,in:RoundedRectangle(cornerRadius:12))
+            .soft(prominent ? scene.accent.opacity(0.13):.line,radius:22)
         }.buttonStyle(Press()).accessibilityLabel(label).accessibilityValue(clock(minutes))
         .accessibilityHint("Opens the time picker")
         .sheet(isPresented:$editing) {
@@ -46,7 +46,7 @@ struct Budget: View {
                     Button { withAnimation { p.minutes = n } } label: {
                         Text("\(n)").font(.label(16,.semibold)).frame(maxWidth:.infinity,minHeight:44)
                             .foregroundStyle(n == p.minutes ? Color.leaf:.ink)
-                            .background(n == p.minutes ? Color.mintWash:.panel,in:RoundedRectangle(cornerRadius:13))
+                            .soft(n == p.minutes ? .mintWash:.panel,tint:n == p.minutes ? .leaf:nil,radius:20)
                     }.accessibilityLabel("\(n) minutes").buttonStyle(Press())
                 }
             }.sensoryFeedback(.selection,trigger:p.minutes)

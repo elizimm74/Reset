@@ -76,7 +76,7 @@ struct Momentum:View {
                 Text("\(store.xp) XP").small(15).foregroundStyle(Color.ash).contentTransition(.numericText())
             }
             Meter(value:Double(store.xp%200)/200,color:.violet,height:8)
-        }.padding(16).background(Color.panel,in:RoundedRectangle(cornerRadius:16))
+        }.padding(16).background(Color.panel,in:RoundedRectangle(cornerRadius:24))
             .animation(.smooth,value:store.xp)
             .onChange(of:store.xp){old,new in if new > old && !still {pulse += 1}}
     }
@@ -104,7 +104,7 @@ struct ChallengeDeck:View {
                             }.foregroundStyle(done ? Color.leaf:accent)
                             Text(c.title).font(.label(13,.semibold)).multilineTextAlignment(.center).fixedSize(horizontal:false,vertical:true)
                         }.padding(11).frame(maxWidth:.infinity,minHeight:88,alignment:.center)
-                            .foregroundStyle(Color.ink).background(done ? Color.mintWash:accent.opacity(0.12),in:RoundedRectangle(cornerRadius:16))
+                            .foregroundStyle(Color.ink).soft(done ? .mintWash:accent.opacity(0.12),tint:done ? .leaf:nil)
 
                     }.accessibilityIdentifier("challenge-\(c.id)")
                 }

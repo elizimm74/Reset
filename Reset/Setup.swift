@@ -154,7 +154,7 @@ struct Setup: View {
                     PlanList(p:Profile())
                     Action(title:"Make my own") { preview = false; go(.meet) }
                 }.padding(.horizontal,24).padding(.bottom,20).multilineTextAlignment(.center)
-            }.presentationDetents([.large]).presentationDragIndicator(.visible).presentationBackground(Color.paper)
+            }.presentationDetents([.large]).presentationDragIndicator(.visible).presentationBackground(Color.paper).preferredColorScheme(.light)
         }
     }
     /// Back, one bar, and a matching space on the right so the bar stays centered.

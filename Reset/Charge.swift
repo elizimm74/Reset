@@ -31,7 +31,7 @@ enum Charge {
         case ..<65: "Tor’s feeling lighter."
         case ..<85: "Tor’s glowing."
         case ..<100: "So close."
-        default: "Tor made it to the top!"
+        default: "Fully charged!"
         }
     }
 }

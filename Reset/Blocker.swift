@@ -78,7 +78,7 @@ private struct BlockerPanel:View {
                 }.padding(24).multilineTextAlignment(.center)
             }.background(Color.paper.ignoresSafeArea())
             .toolbar {ToolbarItem(placement:.confirmationAction) {Button("Done"){dismiss()}}}
-        }.preferredColorScheme(.light)
+        }
         .onAppear {
             if let value = try? JSONDecoder().decode(FamilyActivitySelection.self,from:saved) {selection = value}
             if auth.authorizationStatus == .denied {stop(); saved = Data(); selection = FamilyActivitySelection()}

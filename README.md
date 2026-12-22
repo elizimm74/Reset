@@ -4,7 +4,7 @@ Run the Reset scheme in Xcode on an iPhone simulator with iOS 17 or later. For a
 
 ## Setup
 
-Bright landscapes on a white page anchor the 30 onboarding screens and five main tabs. Tor, a small mountain, stands in the middle of Today and Focus. One main color (violet) marks actions and selections, with coral and green in support. Shapes are squares and bars, not circles. Reduce Motion stills Tor and the scene transitions.
+The 30 onboarding screens use bright landscapes on a white page. The five main tabs use the same landscapes at night, with rounded, borderless glass buttons. Tor, a battery with a face, stands in the middle of Today and Focus, and the level inside is the day’s number. One main color (violet) marks actions and selections, with pink and green in support. Reduce Motion stills Tor and the scene transitions.
 
 Design references: [Brainrot](https://apps.apple.com/us/app/brainrot-screen-time-control/id6744338972) for putting one character and one number at the center, [Rift's onboarding sequence](https://screensdesign.com/apps/rift-secret-flights/) and [QUITTR's onboarding walkthrough](https://shotik.app/teardowns/quittr). Tor, the scenes and the copy are Reset's own. Conversion performance has not been measured; projections are based on the user's inputs, not promised outcomes.
 
@@ -50,7 +50,7 @@ The app ships one variable typeface, Bricolage Grotesque. ExtraBold sets the lan
 
 ## Artwork
 
-Run `xcrun swift Design/Scenery.swift` in this directory to regenerate the icon and eight 1500 × 1050 landscapes on macOS. The app uses the checked-in artwork directly. Each image has a flat sky at the top crop and a white lower edge that meets the page. Keep the sky values in `Reset/Identity.swift` in sync with the palettes in the generator. Tor is drawn in code in `Reset/Tor.swift`.
+Run `xcrun swift Design/Scenery.swift` in this directory to regenerate the icon and landscapes on macOS. Each of the eight scenes has a bright and a night image, 1500 × 1050, stored as light and dark appearances of one asset. The app uses the checked-in artwork directly. Each image has a flat sky at the top crop and a lower edge that matches the page. Keep the sky values in `Reset/Identity.swift` in sync with the palettes in the generator. `Color.pair` in `Reset/Art.swift` holds the two color sets. Tor is drawn in code in `Reset/Tor.swift`.
 
 ## Preview
 

@@ -51,14 +51,14 @@ enum Landscape: String, CaseIterable {
     // Match the flat top edge of each illustrated asset under the status bar.
     var sky: Color {
         switch self {
-        case .dusk: Color(rgb:0xcfc4ff)
-        case .dawn: Color(rgb:0xffd3c4)
-        case .glacier: Color(rgb:0xbfe6ff)
-        case .lake: Color(rgb:0xc4f0e6)
-        case .summit: Color(rgb:0xdcd2ff)
-        case .coast: Color(rgb:0xc6dcff)
-        case .forest: Color(rgb:0xd9f3cf)
-        case .bloom: Color(rgb:0xffd2ee)
+        case .dusk: .pair(0xcfc4ff,0x322052)
+        case .dawn: .pair(0xffd3c4,0x60294f)
+        case .glacier: .pair(0xbfe6ff,0x164165)
+        case .lake: .pair(0xc4f0e6,0x0b403e)
+        case .summit: .pair(0xdcd2ff,0x392761)
+        case .coast: .pair(0xc6dcff,0x1c285d)
+        case .forest: .pair(0xd9f3cf,0x233f36)
+        case .bloom: .pair(0xffd2ee,0x502553)
         }
     }
 
@@ -117,7 +117,7 @@ extension View {
 enum LandscapeFrame {
     case compact, standard, featured
 
-    // How much of the artwork to show, as fractions of its width. Every scene ends on white.
+    // How much of the artwork to show, as fractions of its width. Every scene ends on the page color.
     var top:CGFloat {
         switch self {
         case .compact: 0.19
@@ -146,7 +146,7 @@ struct LandscapeArt: View {
                 if let tor {
                     GeometryReader { g in
                         let height = g.size.width*0.38
-                        // Tor’s feet rest on the pale hill in the middle of the scene.
+                        // Tor’s feet rest on the last hill in the middle of the scene.
                         Tor(charge:tor).frame(height:height)
                             .position(x:g.size.width/2,y:g.size.height-g.size.width*0.03-height/2)
                     }

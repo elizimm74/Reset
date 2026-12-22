@@ -110,8 +110,8 @@ struct SoundPicker:View {
                             .icon(13,.semibold)
                             .symbolEffect(.variableColor.iterative,isActive:playing)
                         Text(tone.rawValue).small(14)
-                    }.frame(maxWidth:.infinity,minHeight:46).foregroundStyle(selected ? Color.paper:scene.accent)
-                        .background(selected ? scene.accent:Color.panel,in:RoundedRectangle(cornerRadius:15))
+                    }.frame(maxWidth:.infinity,minHeight:46).foregroundStyle(selected ? Color.white:scene.accent)
+                        .soft(selected ? scene.accent:.panel,tint:selected ? scene.accent:nil)
                 }.accessibilityLabel(tone.rawValue).accessibilityAddTraits(selected ? .isSelected:[])
             }
         }.animation(.snappy,value:profile.tone)
@@ -147,8 +147,8 @@ struct SoundPicker:View {
             } label:{
                 Image(systemName:"trash").icon(15).frame(width:44,height:48)
             }.accessibilityLabel("Delete \(sound.name)")
-        }.foregroundStyle(selected ? Color.paper:Color.ink)
-            .background(selected ? scene.accent:Color.panel,in:RoundedRectangle(cornerRadius:16))
+        }.foregroundStyle(selected ? Color.white:Color.ink)
+            .soft(selected ? scene.accent:.panel,tint:selected ? scene.accent:nil)
     }
 }
 
@@ -280,11 +280,11 @@ struct WeekInvite:View {
             Text("Finish all three sessions to light up a day. A new challenge starts every seven days.").font(.label(13)).foregroundStyle(Color.ash)
             if let image {
                 ShareLink(item:image,preview:SharePreview("My Reset week",image:image)){
-                    Label("Challenge a friend",systemImage:"square.and.arrow.up").small(15).frame(minHeight:44).foregroundStyle(Color.violet)
+                    Label("Challenge a friend",systemImage:"square.and.arrow.up").small(15).foregroundStyle(Color.violet).tile()
                 }
             }
         }.multilineTextAlignment(.center).task(id:days) {
-            let renderer = ImageRenderer(content:card(export:true).frame(width:328).padding(16).background(Color.paper).environment(\.colorScheme,.light))
+            let renderer = ImageRenderer(content:card(export:true).frame(width:328).padding(16).background(Color.paper).environment(\.colorScheme,.dark))
             renderer.scale = 3
             if let output = renderer.uiImage {image = Image(uiImage:output)}
         }

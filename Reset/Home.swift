@@ -39,8 +39,8 @@ struct SessionView: View {
                             ForEach(Array(Set([5,15,25,p.lengths[i]])).sorted(),id:\.self){n in
                                 Button {withAnimation(.bouncy){minutes = n}} label:{
                                     Text("\(n) min").font(.label(14,.semibold))
-                                        .frame(maxWidth:.infinity,minHeight:44).foregroundStyle(minutes == n ? Color.paper:.ink)
-                                        .background(minutes == n ? scene.accent:.panel,in:RoundedRectangle(cornerRadius:12))
+                                        .frame(maxWidth:.infinity,minHeight:44).foregroundStyle(minutes == n ? Color.white:.ink)
+                                        .soft(minutes == n ? scene.accent:.panel,tint:minutes == n ? scene.accent:nil,radius:22)
                                 }.buttonStyle(Press()).accessibilityLabel("Timer \(n) minutes")
                                     .accessibilityAddTraits(minutes == n ? .isSelected:[])
                             }
@@ -57,7 +57,7 @@ struct SessionView: View {
                     Button {store.toggle(i)} label: {
                         Text(store.done.contains(i) ? "Undo completion":"Mark complete").font(.label(16,.semibold))
                             .foregroundStyle(Color.leaf).frame(maxWidth:.infinity,minHeight:48)
-                            .background(Color.mintWash,in:RoundedRectangle(cornerRadius:15))
+                            .soft(.mintWash)
                     }
                     if minutes != p.lengths[i] && !store.done.contains(i) {
                         Text("Counts as your planned \(p.lengths[i]) minutes.").font(.label(14)).foregroundStyle(Color.ash)
@@ -66,12 +66,12 @@ struct SessionView: View {
                     if i == 0 { MovementGuide(move:p.move,total:total,left:left) }
                     else {
                         Text(p.tip(i,day:store.day-1)).font(.label(16)).lineSpacing(3).multilineTextAlignment(.center)
-                            .padding(18).frame(maxWidth:.infinity).background(Color.panel,in:RoundedRectangle(cornerRadius:18))
+                            .padding(18).frame(maxWidth:.infinity).background(Color.panel,in:RoundedRectangle(cornerRadius:24))
                     }
                     if i == p.barrier.slot {
                         DisclosureGroup("My reminder") {Text(p.cue).font(.label(16,.medium)).multilineTextAlignment(.center).padding(.vertical,14).tile(selected:true,tint:hues[i])}
                     }
-                    if active != nil { Button("Reset timer") {store.clearTimer()}.foregroundStyle(Color.ash).frame(minHeight:44) }
+                    if active != nil { Button {store.clearTimer()} label:{Text("Reset timer").font(.label(14,.semibold)).foregroundStyle(Color.ash).padding(.horizontal,20).frame(minHeight:44).resetGlass()} }
                 }.padding(.horizontal,18).padding(.bottom,18)
             }.landscapeTop(scene)
         }.foregroundStyle(Color.ink)
@@ -139,7 +139,7 @@ struct MovementGuide:View {
                         .foregroundStyle(j == index ? Landscape.dawn.accent:Color.ash).padding(.vertical,6)
                 }
             }.font(.label(14,.bold))
-        }.padding(15).background(Color.panel,in:RoundedRectangle(cornerRadius:18))
+        }.padding(15).background(Color.panel,in:RoundedRectangle(cornerRadius:24))
             .sensoryFeedback(.selection,trigger:index)
     }
 }

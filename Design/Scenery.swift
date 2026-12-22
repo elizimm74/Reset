@@ -1,9 +1,9 @@
 import AppKit
 
 // Run from the project root. Every landscape is a stack of opaque silhouettes.
-// The last foothill is white like the app background, so the illustration has no seam.
+// Each scene has a bright version for onboarding and a night version for the app.
+// The last foothill matches the page behind it, so the illustration has no seam.
 let output = URL(fileURLWithPath: "Reset/Assets.xcassets")
-let paper = 0xffffff
 typealias Point = (Double,Double)
 func point(_ x: Double, _ y: Double) -> CGPoint { CGPoint(x:x,y:y) }
 func rgb(_ n: Int) -> CGColor {
@@ -16,19 +16,17 @@ func draw(_ key:String, _ width:Int, _ height:Int, _ body:(CGContext) -> Void) t
     context.translateBy(x:0,y:CGFloat(height))
     context.scaleBy(x:CGFloat(width)/1000,y:-CGFloat(width)/1000)
     body(context)
-    let folder = output.appendingPathComponent(key == "Icon" ? "AppIcon.appiconset" : key+".imageset")
+    let folder = output.appendingPathComponent(key == "Icon" ? "AppIcon.appiconset" : key.replacingOccurrences(of:"-night",with:"")+".imageset")
     try FileManager.default.createDirectory(at:folder,withIntermediateDirectories:true)
     let bitmap = NSBitmapImageRep(cgImage:context.makeImage()!)
     let bitmapURL = folder.appendingPathComponent(key+".png")
     let data = bitmap.representation(using:.png,properties:[:])!
     if (try? Data(contentsOf:bitmapURL)) != data {try data.write(to:bitmapURL,options:.atomic)}
-    if key != "Icon" {
-        let json = #"{"images":[{"filename":"\#(key).png","idiom":"universal","scale":"3x"}],"info":{"author":"xcode","version":1}}"#
-        let target = folder.appendingPathComponent("Contents.json")
-        if (try? String(contentsOf:target,encoding:.utf8)) != json {
-            try json.write(to:target,atomically:true,encoding:.utf8)
-        }
-    }
+}
+func catalog(_ name:String) throws {
+    let json = #"{"images":[{"filename":"\#(name).png","idiom":"universal","scale":"3x"},{"appearances":[{"appearance":"luminosity","value":"dark"}],"filename":"\#(name)-night.png","idiom":"universal","scale":"3x"}],"info":{"author":"xcode","version":1}}"#
+    let target = output.appendingPathComponent(name+".imageset/Contents.json")
+    if (try? String(contentsOf:target,encoding:.utf8)) != json {try json.write(to:target,atomically:true,encoding:.utf8)}
 }
 
 struct Palette {
@@ -36,6 +34,8 @@ struct Palette {
     // glow lights the peaks, water and rays. mist is the last hill before the page.
     let sky, glow, far, mid, close, trees, mist:Int
     let light:Double
+    var night = false
+    var paper:Int {night ? 0x0d0e13:0xffffff}
 }
 let scenes = [
     Palette(name:"Dusk", sky:0xcfc4ff,glow:0xffffff,far:0xa9b4f5,mid:0x8a8fe6,close:0x7568d2,trees:0x5b46b8,mist:0xe9e5ff,light:345),
@@ -46,6 +46,17 @@ let scenes = [
     Palette(name:"Coast", sky:0xc6dcff,glow:0xffffff,far:0x9dbcf8,mid:0x7698ee,close:0x5b7de0,trees:0x4059b8,mist:0xe6eeff,light:384),
     Palette(name:"Grove", sky:0xd9f3cf,glow:0xffffff,far:0xb0e09b,mid:0x7fc97d,close:0x4fab69,trees:0x2f8455,mist:0xeaf8e4,light:257),
     Palette(name:"BloomSky", sky:0xffd2ee,glow:0xffffff,far:0xfba8dc,mid:0xe07fc8,close:0xb562bd,trees:0x86479f,mist:0xffeaf7,light:521)
+]
+
+let nights = [
+    Palette(name:"Dusk", sky:0x322052,glow:0xcdaaff,far:0x879ddd,mid:0x516ca8,close:0x373752,trees:0x242337,mist:0x151724,light:345,night:true),
+    Palette(name:"Dawn", sky:0x60294f,glow:0xffdae7,far:0xf398ba,mid:0xad5184,close:0x673760,trees:0x3d2444,mist:0x151724,light:652,night:true),
+    Palette(name:"Noon", sky:0x164165,glow:0x9ff5ff,far:0x69c8ee,mid:0x3779b2,close:0x244d80,trees:0x162d50,mist:0x151724,light:287,night:true),
+    Palette(name:"Tarn", sky:0x0b403e,glow:0xb6ffdf,far:0x5bceb2,mid:0x259281,close:0x185963,trees:0x103d44,mist:0x151724,light:578,night:true),
+    Palette(name:"Ridge", sky:0x392761,glow:0xf7e3ff,far:0xac8cf6,mid:0x7462cd,close:0x433985,trees:0x2b2251,mist:0x151724,light:765,night:true),
+    Palette(name:"Coast", sky:0x1c285d,glow:0xc2d9ff,far:0x7399ed,mid:0x495db8,close:0x253b86,trees:0x192351,mist:0x151724,light:384,night:true),
+    Palette(name:"Grove", sky:0x233f36,glow:0xe4ffb3,far:0xa4db96,mid:0x5eaa81,close:0x236153,trees:0x113d39,mist:0x151724,light:257,night:true),
+    Palette(name:"BloomSky", sky:0x502553,glow:0xffc4f0,far:0xeb7ed3,mid:0xa248a1,close:0x62367b,trees:0x34224d,mist:0x151724,light:521,night:true)
 ]
 
 func blend(_ a:Int,_ b:Int,_ t:Double)->Int {
@@ -101,6 +112,12 @@ final class Painter {
                                    cornerWidth:6,cornerHeight:6,transform:nil))
                 ctx.setFillColor(rgb(p.glow));ctx.fillPath()
             }
+        }
+    }
+    func stars() {
+        for _ in 0..<90 {
+            let size=1+rand()*2.4
+            band(blend(p.sky,0xffffff,0.35+rand()*0.6),rand()*1000,20+rand()*260,size,size)
         }
     }
     // Rays fade out before the top crop, so the sky meets the status bar in one flat color.
@@ -189,8 +206,7 @@ final class Painter {
     }
     func paint(){
         band(p.sky,0,0,1000,700)
-        rays()
-        clouds()
+        if p.night {stars()} else {rays();clouds()}
         switch p.name {
         case "Dawn":
             birds(at:198,178,4)
@@ -260,7 +276,7 @@ final class Painter {
             ridge([258,314,342,379,391,440,480,423,400,348,302],p.close,0.60)
             ridge([359,364,389,411,464,443,428,383,346,323,290],p.trees,0.58,forest:25)
         }
-        // Trees stand behind the pale foothills, which fade into the white page.
+        // Trees stand behind the foothills, which fade into the page.
         let left=300+rand()*130, right=292+rand()*124
         if p.name == "Tarn" || p.name == "Grove" || p.name == "Noon" {
             woods(-10...135,base:452,height:180,count:19,color:p.trees)
@@ -271,34 +287,40 @@ final class Painter {
             fir(942,440,225,p.trees)
         }
         ridge([left,409,446,469,497,514,511,485,469,420,right],p.mist,0.48,forest:27)
-        ridge([440,488,522,555,594,610,573,548,525,447,403],paper,0.42,forest:20)
+        ridge([440,488,522,555,594,610,573,548,525,447,403],p.paper,0.42,forest:20)
     }
 }
 
 for (index, palette) in scenes.enumerated() {
-    try draw(palette.name,1500,1050) { context in
-        Painter(context,palette,seed:886 + UInt64(index)*47).paint()
+    for look in [palette,nights[index]] {
+        try draw(look.name+(look.night ? "-night":""),1500,1050) { context in
+            Painter(context,look,seed:886 + UInt64(index)*47).paint()
+        }
     }
+    try catalog(palette.name)
 }
 
-// The icon is Tor, the small mountain from Reset/Tor.swift.
+// The icon is Tor, the battery from Reset/Tor.swift.
 try draw("Icon",1024,1024) { ctx in
-    func fill(_ color:Int,_ vertices:[Point]) {
-        ctx.beginPath();ctx.addLines(between:vertices.map(point));ctx.closePath()
-        ctx.setFillColor(rgb(color));ctx.fillPath()
-    }
     func block(_ color:Int,_ x:Double,_ y:Double,_ w:Double,_ h:Double,_ r:Double) {
+        ctx.beginPath()
         ctx.addPath(CGPath(roundedRect:CGRect(x:x,y:y,width:w,height:h),cornerWidth:r,cornerHeight:r,transform:nil))
         ctx.setFillColor(rgb(color));ctx.fillPath()
     }
-    fill(0x6546c9,[(0,0),(1000,0),(1000,1000),(0,1000)])
-    fill(0x7a5ddb,[(0,640),(180,520),(330,620),(700,560),(860,480),(1000,570),(1000,1000),(0,1000)])
-    fill(0xffc53d,[(130,860),(290,500),(440,190),(560,190),(660,390),(745,365),(810,540),(870,860)])
-    fill(0xffffff,[(340,397),(440,190),(560,190),(655,382),(600,440),(545,385),(490,455),(430,380),(385,435)])
-    for x in [395.0,555.0] {block(0x1f2547,x,560,54,104,24)}
+    block(0x6546c9,-10,-10,1020,1020,1)
+    block(0xffffff,400,130,200,130,40)
+    block(0xffffff,220,190,560,680,140)
+    block(0xdfe2f1,275,245,450,570,92)
+    block(0x3fd68a,275,370,450,445,92)
+    block(0x3fd68a,275,370,450,200,20)
+    for x in [360.0,570.0] {
+        block(0x1f2547,x,470,70,116,32)
+        block(0xffffff,x+32,486,24,24,8)
+    }
+    for x in [305.0,623.0] {block(0xf2707f,x,600,72,38,18)}
     ctx.beginPath()
-    ctx.move(to:point(445,700))
-    ctx.addQuadCurve(to:point(560,700),control:point(502,712))
-    ctx.addQuadCurve(to:point(445,700),control:point(502,800))
+    ctx.move(to:point(435,625))
+    ctx.addQuadCurve(to:point(565,625),control:point(500,637))
+    ctx.addQuadCurve(to:point(435,625),control:point(500,745))
     ctx.closePath();ctx.setFillColor(rgb(0x1f2547));ctx.fillPath()
 }
