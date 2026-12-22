@@ -67,7 +67,7 @@ struct Home: View {
                         let score = store.done.reduce(0){$0+p.shares[$1]}
                         Button {scoreDetails = true} label:{
                             VStack(spacing:0) {
-                                Text("DAY \(store.day)").small(13).tracking(1.8)
+                                Text("DAY \(store.day)  ·  PROGRESS").small(12).tracking(1.2)
                                 Text("\(score)%").font(.display(58)).tracking(-2)
                                     .contentTransition(.numericText()).lineLimit(1).minimumScaleFactor(0.7)
                             }.foregroundStyle(.white).padding(.horizontal,20)
@@ -81,7 +81,9 @@ struct Home: View {
                 } label:{
                     HStack(spacing:9) {
                         Image(systemName:next == nil ? "pencil" : store.data.session == nil ? "play.fill":"timer").font(.system(size:12,weight:.bold))
-                        Text(next == nil ? "Day complete. Write a note" : store.data.session == nil ? "Start \(labels[next ?? 0])" : "Return to timer")
+                        Text(next.map { slot in
+                            store.data.session == nil ? ["Start moving","Start deep work","Start practice"][slot] + " · \(p.lengths[slot]) min" : "Return to timer"
+                        } ?? "Day complete. Write a note")
                             .font(.label(15,.bold)).lineLimit(1).minimumScaleFactor(0.8)
                     }.padding(.horizontal,22).frame(minHeight:44).foregroundStyle(Color.night).background(.white,in:Capsule())
                 }.accessibilityIdentifier("upNext")
@@ -119,7 +121,7 @@ struct Home: View {
                     }.presentationDetents([.medium,.large])
                 }
             }.padding(.horizontal,18).padding(.bottom,18).buttonStyle(Press())
-        }.landscapeTop(scene).sensoryFeedback(.success,trigger:store.done.count){$1 > $0}
+        }.resetScrollSurface().sensoryFeedback(.success,trigger:store.done.count){$1 > $0}
     }
     private func sessionRow(_ i:Int)->some View {
         let done = store.done.contains(i)
@@ -236,7 +238,7 @@ struct Planner: View {
                 }.accessibilityLabel("Alarm & sounds").accessibilityValue(store.soundName(for:store.profile))
                 PlanList(p:store.profile)
                 DisclosureGroup("Practice exercises"){Week(p:store.profile).padding(.top,12)}.font(.label(16,.medium))
-                Text("Extra tasks").headline(22).padding(.top,4)
+                Text("Extra tasks").font(.display(20)).frame(maxWidth:.infinity,alignment:.leading).padding(.top,4)
                 SceneSelector(label:"Day",options:["Today","Tomorrow"],scene:.forest,selection:$taskDay)
                 HStack {
                     TextField("Add a task",text:$text).submitLabel(.done).onSubmit(add)
@@ -255,7 +257,7 @@ struct Planner: View {
                 }.frame(maxWidth:.infinity,minHeight:46).foregroundStyle(Color.leaf)
                 }
                 }.padding(.horizontal,18).padding(.bottom,18)
-            }.landscapeTop(.forest).scrollDismissesKeyboard(.interactively)
+            }.resetScrollSurface().scrollDismissesKeyboard(.interactively)
         }
             .sheet(isPresented:$adjusting){QuickEdit(p:store.profile)}
             .sheet(isPresented:$alarms){AlarmSettings(profile:store.profile)}
@@ -279,7 +281,7 @@ struct QuickEdit:View {
                     Schedule(p:$p)
                     Text("Changing an activity or duration clears its checkmark for today and stops the timer. Previous days stay in your history.").font(.label(13)).foregroundStyle(Color.ash)
                 }.multilineTextAlignment(.center).padding(.horizontal,20).padding(.bottom,20)
-            }.landscapeTop(.forest).environment(\.landscapeScene,.forest).navigationBarTitleDisplayMode(.inline)
+            }.resetScrollSurface().environment(\.landscapeScene,.forest).navigationBarTitleDisplayMode(.inline)
                 .toolbarBackground(Landscape.forest.sky,for:.navigationBar)
                 .toolbarBackground(.visible,for:.navigationBar)
                 .toolbar {
@@ -365,11 +367,14 @@ struct Journal:View {
                     TextField(entry.prompt != nil ? "Start writing…" : store.data.log[key]?.profile.checkIn ?? store.profile.checkIn ?? "What went well?",text:Binding(get:{entry.text},set:{value in
                         var next = entry; next.text = value; store.save(next,for:key)
                     }),axis:.vertical).lineLimit(8...).font(.label(17)).lineSpacing(9)
+                    .frame(maxWidth:.infinity,minHeight:225,alignment:.topLeading)
+                    .contentShape(Rectangle())
+                    .onTapGesture {field = .body}
                     .background {
                         if entry.text.isEmpty {
                             Canvas { context,size in
                                 for y in stride(from:CGFloat(30),to:size.height,by:30) {
-                                    context.fill(Path(CGRect(x:0,y:y,width:size.width,height:1)),with:.color(.white.opacity(0.065)))
+                                    context.fill(Path(CGRect(x:0,y:y,width:size.width,height:1)),with:.color(.white.opacity(0.09)))
                                 }
                             }.allowsHitTesting(false)
                         }
@@ -381,7 +386,7 @@ struct Journal:View {
                     }.small(12).foregroundStyle(Color.ash)
                 }.multilineTextAlignment(.leading).padding(20).background(Color.panel,in:RoundedRectangle(cornerRadius:20))
             }.padding(.horizontal,18).padding(.bottom,18)
-        }.landscapeTop(.forMood(entry.mood)).scrollDismissesKeyboard(.interactively)
+        }.resetScrollSurface().scrollDismissesKeyboard(.interactively)
             .toolbar { ToolbarItemGroup(placement:.keyboard){Spacer();Button("Done",systemImage:"checkmark"){field = nil}.labelStyle(.iconOnly)} }
             .sheet(isPresented:$archive) { library }
     }

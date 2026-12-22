@@ -177,7 +177,7 @@ struct AlarmSettings:View {
                     store.commit(profile)
                     dismiss()
                 }.padding(.horizontal,18).padding(.vertical,10).background(Color.night)
-            }.landscapeTop(.dawn).environment(\.landscapeScene,.dawn)
+            }.resetScrollSurface().environment(\.landscapeScene,.dawn)
             .navigationBarTitleDisplayMode(.inline)
             .toolbarBackground(Landscape.dawn.sky,for:.navigationBar)
             .toolbarBackground(.visible,for:.navigationBar)

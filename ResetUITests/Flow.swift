@@ -372,4 +372,39 @@ extension Flow {
         app.typeText("Sunday")
         XCTAssertTrue(app.staticTexts["Sunday morning"].exists || app.buttons.matching(NSPredicate(format:"label CONTAINS 'Sunday morning'")).firstMatch.exists)
     }
+    @MainActor
+    func testScrollLayouts() {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchArguments = ["-resetUITest"]
+        app.launch()
+        func capture(_ name:String) {
+            Thread.sleep(forTimeInterval:0.6)
+            let attachment = XCTAttachment(screenshot:app.screenshot())
+            attachment.name = name
+            attachment.lifetime = .keepAlways
+            add(attachment)
+        }
+        for title in ["Start a one-minute reset","My focus","Show my reset","I did it","Use the 15-minute plan"] {
+            XCTAssertTrue(app.buttons[title].waitForExistence(timeout:5))
+            app.buttons[title].tap()
+        }
+        capture("Today")
+        app.swipeUp()
+        capture("TodayEnd")
+        openTab("Plan",in:app)
+        capture("Plan")
+        app.swipeUp()
+        capture("PlanEnd")
+        openTab("Focus",in:app)
+        app.buttons["Workout steps"].tap()
+        app.swipeUp()
+        capture("FocusEnd")
+        openTab("Journal",in:app)
+        capture("Journal")
+        openTab("Progress",in:app)
+        capture("Progress")
+        app.swipeUp()
+        capture("ProgressEnd")
+    }
 }

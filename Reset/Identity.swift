@@ -118,16 +118,34 @@ struct NightSky: View {
     }
 }
 
-// The sky and its illustration share a single flat color at their seam.
+// The header travels with its screen. Only the status area needs a
+// backdrop once the text starts to scroll underneath the camera.
+private struct StatusBackdrop: ViewModifier {
+    @State private var scrolled = false
+
+    @ViewBuilder func body(content: Content) -> some View {
+        if #available(iOS 18, *) {
+            content
+                .onScrollGeometryChange(for: Bool.self) { geometry in
+                    geometry.contentOffset.y + geometry.contentInsets.top > 28
+                } action: { _, moved in scrolled = moved }
+                .overlay(alignment:.top) {
+                    Color.clear.frame(height:0)
+                        .background(.thickMaterial,ignoresSafeAreaEdges:.top)
+                        .opacity(scrolled ? 1:0)
+                        .allowsHitTesting(false)
+                }
+        } else {
+            content
+        }
+    }
+}
+
 extension View {
-    func landscapeTop(_ scene: Landscape, saturation:Double = 0.46) -> some View {
-        background(alignment:.top) {
-            scene.sky.saturation(saturation).ignoresSafeArea(edges:.top).frame(height:2)
-        }
-        .background(Color.night)
-        .overlay(alignment:.bottom) {
-            Color.night.ignoresSafeArea(edges:.bottom).frame(height:1).allowsHitTesting(false)
-        }
+    func resetScrollSurface() -> some View {
+        scrollBounceBehavior(.basedOnSize, axes:.vertical)
+            .modifier(StatusBackdrop())
+            .background(Color.night.ignoresSafeArea())
     }
 }
 
@@ -169,7 +187,19 @@ struct LandscapeArt: View {
                             }
                         }
                     }
-            }.clipped().saturation(0.46).allowsHitTesting(false).accessibilityHidden(true)
+            }
+            // Keep the upper part of the illustration visible behind the status bar.
+            .padding(.top,animated ? 60:0).clipped().padding(.top,animated ? -60:0)
+            .background(alignment:.top) {
+                if animated {
+                    // This extension travels with the artwork during a pull down.
+                    GeometryReader { proxy in
+                        scene.sky.frame(height:proxy.size.width)
+                            .offset(y: -proxy.size.width)
+                    }
+                }
+            }
+            .saturation(0.46).allowsHitTesting(false).accessibilityHidden(true)
     }
 }
 

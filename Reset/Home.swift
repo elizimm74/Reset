@@ -62,7 +62,7 @@ struct SessionView: View {
                     }
                     if active != nil { Button("Reset timer") {store.clearTimer()}.foregroundStyle(Color.ash) }
                 }.padding(.horizontal,18).padding(.bottom,18)
-            }.landscapeTop(scene)
+            }.resetScrollSurface()
         }.foregroundStyle(Color.ink)
         .onChange(of:selection,initial:true) {
             minutes = Int((active?.total ?? Double(p.lengths[i]*60))/60)
@@ -127,11 +127,18 @@ struct MovementGuide:View {
             Text(left <= 0 ? "Take a moment to recover.":step.cue).font(.label(16,.semibold)).frame(maxWidth:.infinity)
             DisclosureGroup("Workout steps",isExpanded:$expanded) {
                 ForEach(steps.indices,id:\.self) { j in
-                    VStack(alignment:.leading,spacing:4) {
-                        Text(steps[j].title+"   "+duration(Double(steps[j].length))).small(14)
-                        Text(steps[j].cue).font(.label(14))
-                    }.frame(maxWidth:.infinity,alignment:.leading).multilineTextAlignment(.leading)
-                        .foregroundStyle(j == index ? Landscape.dawn.accent:Color.ash).padding(.vertical,6)
+                    if j != index || left <= 0 {
+                        VStack(alignment:.leading,spacing:5) {
+                            HStack {
+                                if j < index || left <= 0 {Image(systemName:"checkmark")}
+                                Text(steps[j].title)
+                                Spacer()
+                                Text(duration(Double(steps[j].length))).monospacedDigit()
+                            }.small(14)
+                            Text(steps[j].cue).font(.label(15)).foregroundStyle(Color.ash)
+                        }.frame(maxWidth:.infinity,alignment:.leading).multilineTextAlignment(.leading)
+                            .padding(.vertical,8)
+                    }
                 }
             }.font(.label(14,.bold))
         }.padding(15).background(Color.panel,in:RoundedRectangle(cornerRadius:18))

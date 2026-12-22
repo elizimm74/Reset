@@ -10,7 +10,7 @@ struct History: View {
     var body: some View {
         ScrollView(showsIndicators:false) {
             content.padding(.horizontal,18).padding(.bottom,18)
-        }.landscapeTop(scene)
+        }.resetScrollSurface()
     }
     var content: some View {
         let selectedDay = dayKey(selected)

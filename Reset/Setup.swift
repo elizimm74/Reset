@@ -111,7 +111,7 @@ struct Setup: View {
                         content.environment(\.landscapeScene,landscape)
                     }.frame(maxWidth:.infinity).padding(.horizontal,19).padding(.bottom,22)
                         .contentShape(Rectangle()).onTapGesture {typing = false}
-                }.scrollDismissesKeyboard(.interactively)
+                }.scrollBounceBehavior(.basedOnSize,axes:.vertical).scrollDismissesKeyboard(.interactively)
                 .id(step).transition(.asymmetric(insertion:.opacity.combined(with:.offset(y:direction*12)),removal:.opacity))
                 VStack(spacing:4) {
                     Action(title:button,enabled:ready) {
@@ -175,7 +175,7 @@ struct Setup: View {
                         Button("Preview a day"){preview = true}.font(.label(15,.semibold)).foregroundStyle(Color.ash).frame(minHeight:44)
                     }.padding(.horizontal,19).padding(.bottom,7)
                 }.frame(maxWidth:.infinity,minHeight:g.size.height,alignment:.top)
-            }.scrollBounceBehavior(.basedOnSize).landscapeTop(.dusk)
+            }.resetScrollSurface()
             .overlay(alignment:.topTrailing) {
                 if editing {
                     Button {dismiss()} label:{Image(systemName:"xmark").font(.system(size:13,weight:.semibold)).frame(width:40,height:40).background(Color.panel,in:Circle())}.padding(.trailing,20).padding(.top,8).accessibilityLabel("Return to my plan")

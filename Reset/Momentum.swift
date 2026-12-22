@@ -123,13 +123,15 @@ struct WeeklyInsight:View {
             Momentum()
             HStack {
                 Text("Last seven days").headline(23)
+                Spacer()
 
                 let sessions = dates.reduce(0){$0+(store.data.log[dayKey($1)]?.done.count ?? 0)}
                 Text(sessions == 1 ? "1 session":"\(sessions) sessions").small(13).foregroundStyle(Color.violet)
             }
             HStack(alignment:.bottom,spacing:10) {
                 ForEach(dates,id:\.self){date in
-                    DayColumn(date:date,record:store.data.log[dayKey(date)],today:date == store.today)
+                    let prior = Calendar.current.compare(date,to:store.data.start,toGranularity:.day) == .orderedAscending
+                    DayColumn(date:date,record:store.data.log[dayKey(date)],today:date == store.today,beforeStart:prior)
                 }
             }
             HStack(spacing:8) {
@@ -178,12 +180,13 @@ private struct DayColumn:View {
     let date:Date
     let record:Record?
     let today:Bool
+    let beforeStart:Bool
     var body:some View {
         let shares = record?.profile.shares ?? [33,34,33]
         let done = record?.done ?? []
         let score = done.reduce(0){$0 + shares[$1]}
         VStack(spacing:7) {
-            Text("\(score)%").small(11).lineLimit(1).minimumScaleFactor(0.7)
+            Text(beforeStart ? "–" : "\(score)%").small(12).lineLimit(1).minimumScaleFactor(0.7)
                 .foregroundStyle(score == 100 ? Color.leaf:.ash)
             VStack(spacing:3) {
                 ForEach([2,1,0],id:\.self){slot in
@@ -192,11 +195,13 @@ private struct DayColumn:View {
                         .frame(height:CGFloat(shares[slot])*0.8)
                 }
             }
+            .opacity(beforeStart ? 0.4 : 1)
             Text(date.formatted(.dateTime.weekday(.narrow))).small(12)
                 .foregroundStyle(today ? Color.night:.ink)
                 .frame(width:24,height:24).background(today ? Color.violet:.clear,in:Circle())
         }.frame(maxWidth:.infinity)
             .accessibilityElement(children:.ignore)
-            .accessibilityLabel("\(date.formatted(date:.long,time:.omitted)), \(score) percent")
+            .accessibilityLabel(date.formatted(date:.long,time:.omitted))
+            .accessibilityValue(beforeStart ? "Before first day":"\(score) percent")
     }
 }
