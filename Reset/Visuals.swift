@@ -1,51 +1,5 @@
 import SwiftUI
 
-struct InsightNote:View {
-    let icon:String
-    let color:Color
-    let title:String
-    let detail:String
-    var body:some View {
-        VStack(spacing:8) {
-            Image(systemName:icon).foregroundStyle(color).frame(width:20).padding(.top,2)
-            VStack(spacing:6) {
-                Text(title).font(.label(14,.semibold))
-                Text(detail).font(.label(13)).foregroundStyle(Color.ash).fixedSize(horizontal:false,vertical:true)
-            }
-
-        }.frame(maxWidth:.infinity).padding(16).background(color.opacity(0.08),in:RoundedRectangle(cornerRadius:18))
-    }
-}
-
-struct ResetPass:View {
-    let p:Profile
-    var body:some View {
-        VStack(spacing:11) {
-            HStack {
-                Text("MY RESET").font(.label(10,.bold)).tracking(2)
-
-                Image(systemName:"checkmark.seal.fill").foregroundStyle(Color.leaf)
-            }
-            Text(p.goal.rawValue).headline(29)
-            HStack(spacing:0) {
-                passStat("\(p.minutes)","MIN / DAY",.white)
-                passStat("3","DAILY ANCHORS",.blueInk)
-                passStat("7","PRACTICE STEPS",.violet)
-            }
-
-            Text("WHEN IT GETS HARD").font(.label(9,.bold)).tracking(1.5).foregroundStyle(Color.ash)
-            Text(p.cue).font(.label(13,.medium)).fixedSize(horizontal:false,vertical:true)
-        }.padding(15).background(Color.panel,in:RoundedRectangle(cornerRadius:22))
-
-    }
-    func passStat(_ value:String,_ caption:String,_ color:Color)->some View {
-        VStack(spacing:5) {
-            Text(value).font(.label(22,.bold)).foregroundStyle(color)
-            Text(caption).font(.label(8,.bold)).tracking(0.5).foregroundStyle(Color.ash)
-        }.frame(maxWidth:.infinity)
-    }
-}
-
 struct Starter {
     var name:String
     var icon:String
@@ -92,41 +46,21 @@ extension Profile {
         }
     }
 }
-struct Dial:View {
-    var value:Double
-    var title:String
-    var caption:String
-    var color:Color = .white
-    var body:some View {
-        ZStack {
-            Canvas {ctx,s in
-                ctx.translateBy(x:s.width/2,y:s.height/2)
-                for i in 0..<90 {
-                    let major = i%5==0
-                    let rect = CGRect(x:-1.6,y:-s.height/2,width:3.2,height:major ? 27:15)
-                    ctx.fill(Path(roundedRect:rect,cornerRadius:1.6),with:.color(Double(i)<90*value ? color:.line))
-                    ctx.rotate(by:.degrees(4))
-                }
-            }
-            VStack(spacing:3) {
-                Text(title).headline(48).minimumScaleFactor(0.5).lineLimit(1).monospacedDigit().contentTransition(.numericText())
-                Text(caption).small(15).foregroundStyle(Color.ash)
-            }.padding(37)
-        }.aspectRatio(1,contentMode:.fit).frame(maxWidth:218)
-    }
-}
 struct MiniSession:View {
     var starter:Starter
     @Binding var end:Date?
     var body:some View {
         TimelineView(.periodic(from:.now,by:1)){ctx in
             let remaining = max(0,end?.timeIntervalSince(ctx.date) ?? 60)
-            VStack(spacing:18) {
-                Dial(value:remaining/60,title:duration(remaining),caption:remaining<=0 ? "Time’s up": end == nil ? "One minute":"In progress")
+            VStack(spacing:16) {
+                Text(duration(remaining)).font(.display(58)).tracking(-1.7).monospacedDigit().contentTransition(.numericText())
+                Meter(value:1-remaining/60,color:.violet)
                 if end == nil {
                     Button {end = .now.addingTimeInterval(60)} label:{
-                        Label("Start one minute",systemImage:"play.fill").font(.label(16,.semibold)).foregroundStyle(Color.leaf).padding(.horizontal,20).padding(.vertical,13).background(Color.mintWash,in:Capsule())
+                        Label("Start one minute",systemImage:"play.fill").font(.label(16,.semibold)).foregroundStyle(Color.leaf).padding(.horizontal,20).frame(minHeight:48).background(Color.mintWash,in:RoundedRectangle(cornerRadius:14))
                     }
+                } else if remaining <= 0 {
+                    Text("Time’s up").small(15).foregroundStyle(Color.leaf)
                 }
             }
         }.frame(maxWidth:.infinity)
@@ -143,13 +77,13 @@ struct Week:View {
                         withAnimation(.snappy){selected = i}
                     } label:{
                         Text("\(i+1)").font(.label(16,.semibold)).frame(maxWidth:.infinity,minHeight:46)
-                            .foregroundStyle(selected == i ? Color.night:.ink)
-                            .background(selected == i ? Color.violet:.panel,in:Capsule())
+                            .foregroundStyle(selected == i ? Color.paper:.ink)
+                            .background(selected == i ? Color.violet:.panel,in:RoundedRectangle(cornerRadius:12))
                     }.accessibilityLabel("Day \(i+1)")
                 }
             }
             VStack(spacing:12) {
-                Text("DAY \(selected+1)   /   \(p.lengths[2]) MIN").small(12).foregroundStyle(Color.leaf)
+                Text("Day \(selected+1), \(p.lengths[2]) min").small(14).foregroundStyle(Color.leaf)
                 Text(p.practice[selected]).headline(24).id(selected).transition(.push(from:.trailing)).fixedSize(horizontal:false,vertical:true)
             }.padding(22).frame(maxWidth:.infinity).background(Color.mintWash,in:RoundedRectangle(cornerRadius:23))
         }
@@ -169,10 +103,7 @@ struct Comparison:View {
 
                         Text((Double(p.lengths[i]*p.days)/60).formatted(.number.precision(.fractionLength(0...1)))+" h").font(.label(16,.bold))
                     }
-                    GeometryReader {g in
-                        Capsule().fill(Color.panel)
-                        Capsule().fill(lights[i]).frame(width:g.size.width*(active ? CGFloat(p.lengths[i])/CGFloat(p.lengths.max()!) : 0.01))
-                    }.frame(height:10)
+                    Meter(value:active ? Double(p.lengths[i])/Double(p.lengths.max()!):0.01,color:lights[i])
                 }
             }
         }.onAppear{withAnimation(still ? nil:.smooth(duration:0.7)){active = true}}

@@ -119,7 +119,7 @@ struct ClipEditor:View {
                             Label(preview.active == nil ? "Preview clip":"Stop preview",
                                   systemImage:preview.active == nil ? "play.fill":"stop.fill")
                                 .font(.label(16,.bold)).frame(minHeight:44).padding(.horizontal,24)
-                                .foregroundStyle(Color.night).background(Color.leaf,in:Capsule())
+                                .foregroundStyle(Color.paper).background(Color.leaf,in:RoundedRectangle(cornerRadius:12))
                         }.disabled(clip == nil).opacity(clip == nil ? 0.45:1)
                         if seconds > 1 {
                             controls
@@ -141,16 +141,16 @@ struct ClipEditor:View {
                 if !typing {
                     Action(title:saving ? "Saving…":"Use sound",icon:"checkmark",
                            enabled:clip != nil && !saving && !name.clean.isEmpty) {save()}
-                        .padding(.horizontal,20).padding(.vertical,10).background(Color.night)
+                        .padding(.horizontal,20).padding(.vertical,10).background(Color.paper)
                 }
             }
-            .background(Color.night).navigationBarTitleDisplayMode(.inline)
+            .background(Color.paper).navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement:.cancellationAction) {
                     Button("Cancel",systemImage:"xmark") {dismiss()}.labelStyle(.iconOnly).disabled(saving)
                 }
                 ToolbarItem(placement:.principal) {
-                    Text("NEW SOUND").small(12).tracking(1.4).foregroundStyle(Color.leaf)
+                    Text("New sound").small(15).foregroundStyle(Color.leaf)
                 }
             }
         }.multilineTextAlignment(.center).interactiveDismissDisabled(saving)
@@ -186,7 +186,7 @@ struct ClipEditor:View {
                     for (i,value) in clip.peaks.enumerated() {
                         let height = max(3,CGFloat(value)*size.height)
                         let rect = CGRect(x:CGFloat(i)*step,y:(size.height-height)/2,width:max(1.5,step*0.62),height:height)
-                        let color = Double(i)/Double(clip.peaks.count) < preview.fraction ? Color.white:Color.leaf
+                        let color = Double(i)/Double(clip.peaks.count) < preview.fraction ? Color.violet:Color.leaf
                         context.fill(Path(roundedRect:rect,cornerRadius:2),with:.color(color))
                     }
                 }.accessibilityHidden(true)

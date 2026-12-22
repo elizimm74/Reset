@@ -14,6 +14,10 @@ let challenges = [
     Challenge(id:"finish",title:"Close an open loop",icon:"checkmark.seal",detail:"Finish a small task you’ve been putting off. Pick something that takes under five minutes."),
     Challenge(id:"outside",title:"Take a screen break",icon:"leaf",detail:"Look away from your screen and take a short break somewhere comfortable.")
 ]
+extension Profile {
+    var startingCharge:Int {Charge.start(scrollMinutes:screenMinutes,feeling:feeling)}
+    var dailyChores:[String] {chores ?? Charge.defaultChores}
+}
 extension Store {
     var dailyChallenges:[Challenge] {
         let ordinal = Calendar.current.ordinality(of:.day,in:.era,for:today) ?? 0
@@ -26,6 +30,28 @@ extension Store {
         var complete = challengeDone
         if !complete.insert(key).inserted {complete.remove(key)}
         data.challenges?[id] = complete
+    }
+    func charge(for key:String) -> Int {
+        let record = data.log[key]
+        let p = record?.profile ?? profile
+        let known = Set(challenges.map(\.id))
+        let chores = (data.chores?[key] ?? []).intersection(p.dailyChores)
+        let extras = tasks(for:key).filter(\.done)
+        let dares = (data.challenges?[key] ?? []).intersection(known)
+        var points = (record?.done.count ?? 0)*Charge.session
+        points += chores.count*Charge.chore
+        points += dares.count*Charge.challenge
+        points += extras.count*Charge.task
+        if !entry(for:key).text.clean.isEmpty {points += Charge.journal}
+        return Charge.level(start:p.startingCharge,points:points)
+    }
+    var charge:Int {charge(for:id)}
+    var choresDone:Set<String> {data.chores?[id] ?? []}
+    func toggleChore(_ name:String) {
+        var done = choresDone
+        if !done.insert(name).inserted {done.remove(name)}
+        if data.chores == nil {data.chores = [:]}
+        data.chores?[id] = done
     }
     var xp:Int {
         let routine = data.log.values.reduce(0){$0 + $1.done.count*20 + ($1.done.count==3 ? 20:0)}
@@ -44,29 +70,13 @@ struct Momentum:View {
     @EnvironmentObject var store:Store
     var body:some View {
         VStack(spacing:10) {
-            HStack {
-                Image(systemName:"bolt.fill").foregroundStyle(Color.violet)
-                    .symbolEffect(.bounce,value:pulse)
-                    .overlay {
-                        ForEach(0..<8){i in
-                            Capsule().fill(hues[i%3]).frame(width:3,height:6)
-                                .phaseAnimator([0,1,2],trigger:pulse){ mark,phase in
-                                    mark.opacity(phase == 1 ? 1:0).offset(y:phase == 0 ? -6:phase == 1 ? -15:-23)
-                                } animation:{ phase in phase == 0 ? nil:.easeOut(duration:0.22) }
-                                .rotationEffect(.degrees(Double(i)*45))
-                        }.allowsHitTesting(false)
-                    }
-                Text("LEVEL \(store.level)").small(12)
-
-                Text("\(store.xp) XP").small(12).contentTransition(.numericText())
-                Text("·  \(store.streak)-day streak").font(.label(12)).foregroundStyle(.white.opacity(0.65))
+            HStack(spacing:10) {
+                Image(systemName:"bolt.fill").foregroundStyle(Color.violet).symbolEffect(.bounce,value:pulse).accessibilityHidden(true)
+                Text("Level \(store.level)").small(15)
+                Text("\(store.xp) XP").small(15).foregroundStyle(Color.ash).contentTransition(.numericText())
             }
-            GeometryReader {g in
-                Capsule().fill(.white.opacity(0.13))
-                Capsule().fill(Color.violet).frame(width:g.size.width*Double(store.xp%200)/200)
-            }.frame(height:4)
-        }.padding(14).foregroundStyle(.white).background(Color.panel,in:RoundedRectangle(cornerRadius:15))
-
+            Meter(value:Double(store.xp%200)/200,color:.violet,height:8)
+        }.padding(16).background(Color.panel,in:RoundedRectangle(cornerRadius:16))
             .animation(.smooth,value:store.xp)
             .onChange(of:store.xp){old,new in if new > old && !still {pulse += 1}}
     }
@@ -79,20 +89,20 @@ struct ChallengeDeck:View {
             VStack(spacing:4) {
                 Text("Daily challenges").headline(24)
 
-                Text("Optional · +10 XP each").small(11).foregroundStyle(Color.leaf)
+                Text("Each one charges Tor and adds 10 XP.").font(.label(14)).foregroundStyle(Color.leaf)
             }
             HStack(spacing:8) {
                 ForEach(Array(store.dailyChallenges.enumerated()),id:\.element.id){index,c in
                     let done = store.challengeDone.contains(c.id)
-                    let accent = [Color.blueInk,.violet,.white][index]
+                    let accent = hues[index]
                     Button {selected = c} label:{
                         VStack(spacing:10) {
                             HStack {
-                                Image(systemName:done ? "checkmark.circle.fill":c.icon).font(.system(size:18,weight:.medium))
+                                Image(systemName:done ? "checkmark.square.fill":c.icon).icon(18,.medium)
 
-                                Text(done ? "DONE":"+10").small(10)
+                                Text(done ? "Done":"+\(Charge.worth(Charge.challenge,start:store.profile.startingCharge))%").small(13)
                             }.foregroundStyle(done ? Color.leaf:accent)
-                            Text(c.title).font(.label(12,.semibold)).multilineTextAlignment(.center).fixedSize(horizontal:false,vertical:true)
+                            Text(c.title).font(.label(13,.semibold)).multilineTextAlignment(.center).fixedSize(horizontal:false,vertical:true)
                         }.padding(11).frame(maxWidth:.infinity,minHeight:88,alignment:.center)
                             .foregroundStyle(Color.ink).background(done ? Color.mintWash:accent.opacity(0.12),in:RoundedRectangle(cornerRadius:16))
 
@@ -101,7 +111,7 @@ struct ChallengeDeck:View {
             }
         }.sheet(item:$selected){ c in
             VStack(spacing:16) {
-                Badge(icon:c.icon,color:.white,side:48)
+                Badge(icon:c.icon,color:.violet,side:48)
                 Text(c.title).headline(30)
                 Text(c.detail).foregroundStyle(Color.ash)
                 Text("Complete this in your own time, then check it off.").font(.label(13)).foregroundStyle(Color.ash)
@@ -121,31 +131,29 @@ struct WeeklyInsight:View {
     var body:some View {
         VStack(spacing:14) {
             Momentum()
-            HStack {
-                Text("Last seven days").headline(23)
-
-                let sessions = dates.reduce(0){$0+(store.data.log[dayKey($1)]?.done.count ?? 0)}
-                Text(sessions == 1 ? "1 session":"\(sessions) sessions").small(13).foregroundStyle(Color.violet)
-            }
+            Text("Tor’s last seven days").headline(24).padding(.top,6)
             HStack(alignment:.bottom,spacing:10) {
                 ForEach(dates,id:\.self){date in
-                    let count = store.data.log[dayKey(date)]?.done.count ?? 0
+                    let key = dayKey(date)
+                    // Days before Reset was installed stay empty.
+                    let level = date < Calendar.current.startOfDay(for:store.data.start) ? 0:store.charge(for:key)
                     VStack(spacing:6) {
-                        Text("\(count)").small(11).foregroundStyle(Color.ash)
-                        VStack(spacing:3) {
-                            ForEach((1...3).reversed(),id:\.self){i in
-                                RoundedRectangle(cornerRadius:4).fill(i<=count ? Color.violet:Color.panel).frame(height:16).animation(.bouncy.delay(Double(i)*0.05),value:count)
-                            }
-                        }
-                        Text(date.formatted(.dateTime.weekday(.narrow))).small(11)
-                    }.frame(maxWidth:.infinity)
+                        Text(level == 0 ? " ":"\(level)").small(12).foregroundStyle(level == 100 ? Color.leaf:Color.ash).monospacedDigit()
+                        ZStack(alignment:.bottom) {
+                            RoundedRectangle(cornerRadius:7).fill(Color.panel)
+                            RoundedRectangle(cornerRadius:7).fill(level == 100 ? Color.leaf:Color.violet)
+                                .frame(height:110*CGFloat(level)/100)
+                        }.frame(height:110)
+                        Text(date.formatted(.dateTime.weekday(.narrow))).small(13)
+                    }.frame(maxWidth:.infinity).accessibilityElement(children:.ignore)
+                        .accessibilityLabel(date.formatted(.dateTime.weekday(.wide))).accessibilityValue("\(level) percent")
                 }
             }
             HStack(spacing:8) {
-                milestone("First session","flag.checkered",store.totalSessions>=1)
-                milestone("Ten sessions","bolt.fill",store.totalSessions>=10)
-                milestone("Three full days","crown",store.data.log.values.filter{$0.done.count==3}.count>=3)
-            }
+                stat(store.streak,"Day streak")
+                stat(store.totalSessions,"Sessions")
+                stat(store.data.log.values.filter{$0.done.count==3}.count,"Full days")
+            }.padding(.top,6)
             Button("All-time totals & XP"){rules = true}
                 .font(.label(15,.semibold)).foregroundStyle(Color.violet).frame(minHeight:44)
         }.sheet(isPresented:$rules) {
@@ -155,7 +163,7 @@ struct WeeklyInsight:View {
                         .padding(.horizontal,-20)
                     let records = store.data.log.values
                     HStack {
-                        stat(store.totalSessions,"Sessions")
+                        stat(store.level,"Level")
                         stat(records.filter{$0.done.count == 3}.count,"Full days")
                         stat(records.reduce(0){$0+$1.total},"Plan min")
                     }
@@ -166,7 +174,7 @@ struct WeeklyInsight:View {
                         .font(.label(14)).foregroundStyle(Color.ash)
                     Action(title:"Done",icon:"checkmark") { rules = false }
                 }.padding(.horizontal,20).padding(.bottom,16).multilineTextAlignment(.center)
-            }.presentationDetents([.large]).presentationDragIndicator(.visible).presentationBackground(Color.night)
+            }.presentationDetents([.large]).presentationDragIndicator(.visible).presentationBackground(Color.paper)
         }
     }
     func stat(_ n:Int,_ text:String) -> some View {
@@ -174,11 +182,5 @@ struct WeeklyInsight:View {
             Text("\(n)").headline(32).foregroundStyle(Color.violet)
             Text(text).font(.label(14)).foregroundStyle(Color.ash)
         }.frame(maxWidth:.infinity)
-    }
-    func milestone(_ title:String,_ icon:String,_ earned:Bool)->some View {
-        VStack(spacing:8){
-            Image(systemName:earned ? icon:"lock").foregroundStyle(earned ? Color.white:Color.ash)
-            Text(title).font(.label(11,.medium)).multilineTextAlignment(.center)
-        }.frame(maxWidth:.infinity,minHeight:72).background(Color.panel,in:RoundedRectangle(cornerRadius:14))
     }
 }

@@ -37,7 +37,7 @@ struct SoundPicker:View {
                 } label:{
                     Label("Import audio",systemImage:"folder.badge.plus")
                         .font(.label(15,.bold)).frame(maxWidth:.infinity,minHeight:44)
-                        .background(scene.accent.opacity(0.15),in:Capsule()).foregroundStyle(scene.accent)
+                        .background(scene.accent.opacity(0.15),in:RoundedRectangle(cornerRadius:12)).foregroundStyle(scene.accent)
                 }.accessibilityLabel("Import audio").accessibilityHint("Choose an audio file from Files")
                 Button {
                     preview.stop()
@@ -107,10 +107,10 @@ struct SoundPicker:View {
                 } label:{
                     HStack(spacing:6) {
                         Image(systemName:playing ? "waveform":selected ? "checkmark":"play.fill")
-                            .font(.system(size:13,weight:.semibold))
+                            .icon(13,.semibold)
                             .symbolEffect(.variableColor.iterative,isActive:playing)
                         Text(tone.rawValue).small(14)
-                    }.frame(maxWidth:.infinity,minHeight:46).foregroundStyle(selected ? Color.night:scene.accent)
+                    }.frame(maxWidth:.infinity,minHeight:46).foregroundStyle(selected ? Color.paper:scene.accent)
                         .background(selected ? scene.accent:Color.panel,in:RoundedRectangle(cornerRadius:15))
                 }.accessibilityLabel(tone.rawValue).accessibilityAddTraits(selected ? .isSelected:[])
             }
@@ -132,11 +132,11 @@ struct SoundPicker:View {
             } label:{
                 HStack(spacing:10) {
                     Image(systemName:playing ? "stop.fill":"play.fill")
-                        .font(.system(size:15,weight:.semibold)).frame(width:24)
+                        .icon(15,.semibold).frame(width:24)
                     Text(sound.name).font(.label(15,.bold)).lineLimit(2)
                     Spacer(minLength:3)
                     Text("\(sound.duration,specifier:"%.1f")s").font(.label(13,.medium))
-                    if selected {Image(systemName:"checkmark.circle.fill")}
+                    if selected {Image(systemName:"checkmark.square.fill")}
                 }.padding(.leading,12).frame(minHeight:52)
             }.accessibilityLabel(sound.name).accessibilityHint(playing ? "Stop preview":"Select and preview")
                 .accessibilityAddTraits(selected ? .isSelected:[])
@@ -145,9 +145,9 @@ struct SoundPicker:View {
                     errorMessage = SoundImportError.inUse.localizedDescription
                 } else { deleting = sound }
             } label:{
-                Image(systemName:"trash").font(.system(size:15)).frame(width:44,height:48)
+                Image(systemName:"trash").icon(15).frame(width:44,height:48)
             }.accessibilityLabel("Delete \(sound.name)")
-        }.foregroundStyle(selected ? Color.night:Color.ink)
+        }.foregroundStyle(selected ? Color.paper:Color.ink)
             .background(selected ? scene.accent:Color.panel,in:RoundedRectangle(cornerRadius:16))
     }
 }
@@ -176,7 +176,7 @@ struct AlarmSettings:View {
                 Action(title:"Save changes",icon:"checkmark",enabled:profile.valid) {
                     store.commit(profile)
                     dismiss()
-                }.padding(.horizontal,18).padding(.vertical,10).background(Color.night)
+                }.padding(.horizontal,18).padding(.vertical,10).background(Color.paper)
             }.landscapeTop(.dawn).environment(\.landscapeScene,.dawn)
             .navigationBarTitleDisplayMode(.inline)
             .toolbarBackground(Landscape.dawn.sky,for:.navigationBar)
@@ -251,28 +251,27 @@ struct WeekInvite:View {
             if export {
                 VStack(spacing:0) {
                     Mark(size:23).padding(.top,20)
-                    LandscapeArt(scene:.bloom,animated:false)
-                        .overlay(alignment:.bottom) {
-                            Text("7-day challenge").font(.display(28)).tracking(-0.7).padding(.bottom,16)
-                        }
+                    LandscapeArt(scene:.bloom)
+                    Text("7-day challenge").font(.display(28)).tracking(-0.7).padding(.top,6)
+                        .frame(maxWidth:.infinity).background(Color.paper)
                 }.background(Landscape.bloom.sky)
             } else {
-                Text("7-DAY CHALLENGE").small(11).tracking(1.4).foregroundStyle(Color.violet).padding(.top,16)
+                Text("7-day challenge").small(14).foregroundStyle(Color.violet).padding(.top,16)
             }
             Text(profile.goal.rawValue).headline(31).padding(.horizontal,12)
             HStack(spacing:6) {
                 ForEach(0..<7){i in
                     Group {
-                        if days[i] { Image(systemName:"checkmark").font(.system(size:13,weight:.bold)) }
+                        if days[i] { Image(systemName:"checkmark").icon(13,.bold) }
                         else { Text("\(i+1)").small(14) }
                     }.frame(width:30,height:30)
-                        .foregroundStyle(days[i] ? Color.black:.violet)
-                        .background(days[i] ? Color.leaf:.violet.opacity(0.17),in:Circle())
+                        .foregroundStyle(days[i] ? Color.paper:.violet)
+                        .background(days[i] ? Color.leaf:.violet.opacity(0.13),in:RoundedRectangle(cornerRadius:9))
                 }
             }.accessibilityHidden(true)
-            Text("\(profile.minutes) min a day  ·  \(days.filter{$0}.count)/7 days complete").small().foregroundStyle(Color.ash)
+            Text("\(profile.minutes) min a day, \(days.filter{$0}.count) of 7 days done").small().foregroundStyle(Color.ash)
             Text("Do a week with me?").font(.label(16,.bold)).foregroundStyle(Color.violet).padding(.bottom,16)
-        }.frame(maxWidth:.infinity).foregroundStyle(Color.white).background(Color.panel)
+        }.frame(maxWidth:.infinity).foregroundStyle(Color.ink).background(Color.panel)
             .clipShape(RoundedRectangle(cornerRadius:24))
     }
     var body:some View {
@@ -281,11 +280,11 @@ struct WeekInvite:View {
             Text("Finish all three sessions to light up a day. A new challenge starts every seven days.").font(.label(13)).foregroundStyle(Color.ash)
             if let image {
                 ShareLink(item:image,preview:SharePreview("My Reset week",image:image)){
-                    Label("Challenge a friend",systemImage:"square.and.arrow.up").small(15).frame(minHeight:44).foregroundStyle(Color.blueInk)
+                    Label("Challenge a friend",systemImage:"square.and.arrow.up").small(15).frame(minHeight:44).foregroundStyle(Color.violet)
                 }
             }
         }.multilineTextAlignment(.center).task(id:days) {
-            let renderer = ImageRenderer(content:card(export:true).frame(width:328).padding(16).background(Color.night).environment(\.colorScheme,.dark))
+            let renderer = ImageRenderer(content:card(export:true).frame(width:328).padding(16).background(Color.paper).environment(\.colorScheme,.light))
             renderer.scale = 3
             if let output = renderer.uiImage {image = Image(uiImage:output)}
         }

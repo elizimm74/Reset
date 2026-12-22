@@ -1,39 +1,54 @@
 import SwiftUI
 
 extension Color {
-    static let ink = Color(red:0.96,green:0.96,blue:0.98)
-    static let night = Color(red:13/255,green:14/255,blue:19/255)
-    static let leaf = Color(red:0.33,green:1,blue:0.70)
-    static let mintWash = Color(red:0.07,green:0.16,blue:0.11)
-    static let blueInk = Color(red:0.30,green:0.84,blue:1)
-    static let violet = Color(red:0.805,green:0.69,blue:1)
-    static let ash = Color(red:0.75,green:0.77,blue:0.82)
-    static let panel = Color(red:0.105,green:0.106,blue:0.15)
-    static let line = Color(red:0.19,green:0.20,blue:0.24)
+    static let ink = Color(rgb:0x1f2547)
+    static let paper = Color.white
+    static let panel = Color(rgb:0xf2f3fb)
+    static let line = Color(rgb:0xe0e3f0)
+    static let ash = Color(rgb:0x5a6283)
+    // One main color and two that support it.
+    static let violet = Color(rgb:0x6546c9)
+    static let coral = Color(rgb:0xc2432b)
+    static let leaf = Color(rgb:0x13795b)
+    static let mintWash = Color(rgb:0xe4f5ee)
 }
-let hues: [Color] = [.white,.blueInk,.violet]
+let hues: [Color] = [.coral,.violet,.leaf]
 let lights: [Color] = hues
 struct Mark: View {
     var size = 30.0
     var body: some View {
         HStack(spacing:7) {
-            ZStack {
-                Circle().fill(Color.white).frame(width:size*0.89,height:size*0.89)
-                Path { path in
-                    path.move(to:.init(x:0,y:size*0.6))
-                    path.addCurve(to:.init(x:size,y:size*0.53),control1:.init(x:size*0.43,y:size),control2:.init(x:size*0.55,y:size*0.32))
-                }.stroke(Color.night,lineWidth:size*0.115)
-            }.frame(width:size,height:size)
+            Path { path in
+                path.move(to:.init(x:0,y:size*0.84))
+                path.addLine(to:.init(x:size*0.4,y:size*0.12))
+                path.addLine(to:.init(x:size*0.62,y:size*0.5))
+                path.addLine(to:.init(x:size*0.74,y:size*0.36))
+                path.addLine(to:.init(x:size,y:size*0.84))
+                path.closeSubpath()
+            }.fill(Color.violet).frame(width:size,height:size).accessibilityHidden(true)
             Text("Reset").font(.display(size * 0.91)).tracking(-size*0.04)
         }.foregroundStyle(Color.ink)
     }
 }
+/// Symbols grow with the reader’s text size, like the type beside them.
+private struct ScaledIcon:ViewModifier {
+    @ScaledMetric private var size:CGFloat
+    private let weight:Font.Weight
+    init(_ size:CGFloat,_ weight:Font.Weight) {
+        _size = ScaledMetric(wrappedValue:size,relativeTo:.body)
+        self.weight = weight
+    }
+    func body(content:Content) -> some View {content.font(.system(size:size,weight:weight))}
+}
+extension View {
+    func icon(_ size:CGFloat,_ weight:Font.Weight = .regular) -> some View {modifier(ScaledIcon(size,weight))}
+}
 struct Badge: View {
     let icon:String
-    var color:Color = .blueInk
+    var color:Color = .violet
     var side:Double = 31
     var body: some View {
-        Image(systemName:icon).font(.system(size:side*0.43,weight:.semibold)).foregroundStyle(color)
+        Image(systemName:icon).icon(side*0.43,.semibold).foregroundStyle(color)
             .frame(width:side,height:side).background(color.opacity(0.09),in:RoundedRectangle(cornerRadius:side*0.32)).accessibilityHidden(true)
     }
 }
@@ -44,7 +59,7 @@ extension View {
     func headline(_ size: Double = 35) -> some View {
         font(.display(size * 0.81)).tracking(-size*0.017).lineSpacing(1)
     }
-    func tile(selected:Bool = false, tint: Color = .blueInk) -> some View {
+    func tile(selected:Bool = false, tint: Color = .violet) -> some View {
         self.padding(.horizontal,16).frame(maxWidth:.infinity,minHeight:44)
             .background(selected ? tint.opacity(0.14) : Color.panel,in:RoundedRectangle(cornerRadius:14))
 
@@ -54,15 +69,14 @@ struct Action: View {
     var title: String
     var icon: String = "arrow.right"
     var enabled = true
-    var inverted = false
     let tap: () -> Void
     var body: some View {
         Button(action:tap) {
             HStack(spacing:10) {
                 Text(title).font(.label(16,.bold))
-                if !icon.isEmpty { Image(systemName:icon).font(.system(size:14,weight:.semibold)) }
-            }.frame(maxWidth:.infinity).frame(height:46).foregroundStyle(Color.night)
-                .background(inverted ? Color.ink:.white,in:Capsule())
+                if !icon.isEmpty { Image(systemName:icon).icon(14,.semibold) }
+            }.padding(.vertical,8).frame(maxWidth:.infinity,minHeight:52).foregroundStyle(Color.paper)
+                .background(Color.violet,in:RoundedRectangle(cornerRadius:15))
         }.accessibilityLabel(title).buttonStyle(Press()).opacity(enabled ? 1:0.35).disabled(!enabled)
     }
 }
@@ -77,39 +91,28 @@ struct Press: ButtonStyle {
     }
 }
 
+/// A scene, then one short centered title on white.
 struct MountainHeader: View {
     let scene: Landscape
     let caption: String
     let title: String
-    var action: String? = nil
     var framing:LandscapeFrame = .standard
+    var tor:Double? = nil
     @Environment(\.accessibilityReduceMotion) private var still
 
     var body: some View {
-        ZStack(alignment:.top) {
-            LandscapeArt(scene:scene,framing:framing)
-                .padding(.bottom,framing == .compact ? -14:0)
+        VStack(spacing:0) {
+            LandscapeArt(scene:scene,framing:framing,tor:tor)
                 .id(scene).transition(.opacity)
                 .animation(still ? nil:.smooth(duration:0.45),value:scene)
-            VStack(spacing:0) {
-                Color.clear.aspectRatio(1 / framing.textStart,contentMode:.fit)
-                VStack(spacing:6) {
-                    Text(caption.uppercased()).small(12).tracking(1.4)
-                        .foregroundStyle(scene.accent).fixedSize(horizontal:false,vertical:true)
-                        .padding(.horizontal,10).padding(.vertical,3).background(Color.night,in:Capsule())
-                    HStack(spacing:12) {
-                        Text(title).font(.display(framing == .compact ? 25:framing == .featured ? 30:28)).tracking(-0.7)
-                            .fixedSize(horizontal:false,vertical:true)
-                        if let action {
-                            Image(systemName:action).font(.system(size:16,weight:.semibold))
-                                .foregroundStyle(.black).frame(width:44,height:44)
-                                .background(.white,in:Circle()).accessibilityHidden(true)
-                        }
-                    }
-                }.multilineTextAlignment(.center).padding(.horizontal,18).foregroundStyle(.white)
-            }.padding(.bottom,6)
-        }.frame(maxWidth:.infinity).background(Color.night).contentShape(Rectangle())
-            .accessibilityElement(children:.combine)
+            VStack(spacing:6) {
+                Text(caption).small(14).foregroundStyle(scene.accent)
+                Text(title).font(.display(framing == .compact ? 26:30)).tracking(-0.7)
+                    .fixedSize(horizontal:false,vertical:true).accessibilityAddTraits(.isHeader)
+            }.multilineTextAlignment(.center).padding(.horizontal,18).foregroundStyle(Color.ink)
+                // The middle of every scene is already white here.
+                .padding(.top,tor == nil ? -26:4)
+        }.frame(maxWidth:.infinity).background(Color.paper).padding(.bottom,4)
     }
 }
 
@@ -129,12 +132,12 @@ struct SceneSelector: View {
                 Button { selection = i } label: {
                     Text(options[i]).font(.label(14,.bold))
                         .multilineTextAlignment(.center)
-                        .foregroundStyle(selected ? Color.night:Color.ash)
+                        .foregroundStyle(selected ? Color.paper:Color.ash)
                         .padding(.horizontal,5).padding(.vertical,7)
                         .frame(maxWidth:.infinity,minHeight:44)
                         .background {
                             if selected {
-                                Capsule().fill(scene.accent)
+                                RoundedRectangle(cornerRadius:12).fill(scene.accent)
                                     .padding(4).matchedGeometryEffect(id:"current",in:slide)
                             }
                         }
@@ -142,7 +145,7 @@ struct SceneSelector: View {
                     .accessibilityLabel(options[i]).accessibilityAddTraits(selected ? .isSelected:[])
             }
         }
-        .resetGlass(30)
+        .resetGlass(14)
         .animation(still ? nil:.snappy(duration:0.28),value:selection)
         .accessibilityElement(children:.contain).accessibilityLabel(label)
         .sensoryFeedback(.selection,trigger:selection)
@@ -150,7 +153,7 @@ struct SceneSelector: View {
 }
 
 extension View {
-    @ViewBuilder func resetGlass(_ radius:CGFloat = 24) -> some View {
+    @ViewBuilder func resetGlass(_ radius:CGFloat = 14) -> some View {
         let shape = RoundedRectangle(cornerRadius:radius,style:.continuous)
         if #available(iOS 26.0,*) {
             self.glassEffect(.regular.interactive(),in:shape)

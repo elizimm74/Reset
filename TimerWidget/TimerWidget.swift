@@ -30,7 +30,7 @@ struct TimerPanel: View {
             if !context.isStale {
                 Button(intent:ToggleResetTimer(context.attributes.token,resume:state.end == nil)) {
                     Image(systemName:state.end == nil ? "play.fill":"pause.fill").frame(width:32,height:32)
-                }.buttonStyle(.borderedProminent).buttonBorderShape(.circle).tint(.mint).foregroundStyle(.black)
+                }.buttonStyle(.borderedProminent).buttonBorderShape(.roundedRectangle(radius:9)).tint(.mint).foregroundStyle(.black)
                   .accessibilityLabel(state.end == nil ? "Resume":"Pause")
             }
         }.foregroundStyle(.white).padding(14)

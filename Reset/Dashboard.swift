@@ -2,8 +2,6 @@ import SwiftUI
 
 struct Home: View {
     @EnvironmentObject var store: Store
-    @State private var showAlarm = false
-    @State private var pendingOnly = false
     @State private var extras = false
     @State var tab = 0
     @State var focus = 0
@@ -16,7 +14,7 @@ struct Home: View {
             SessionView(selection:$focus).tabItem {Label("Focus",systemImage:"timer")}.tag(2)
             Journal().tabItem {Label("Journal",systemImage:"book.closed.fill")}.tag(3)
             History().tabItem {Label("Progress",systemImage:"chart.bar.fill")}.tag(4)
-        }.multilineTextAlignment(.center).foregroundStyle(Color.ink).tint(.white)
+        }.multilineTextAlignment(.center).foregroundStyle(Color.ink).tint(.violet)
         .timerDock(tab != 2 && store.data.session != nil) {
             if let session = store.data.session {
                 TimerStrip(session:session,title:p.titles[session.slot]) {
@@ -44,85 +42,34 @@ struct Home: View {
             Button("OK") { store.notice = nil }
         } message: { Text(store.notice ?? "") }
     }
+    /// Tor, one number, one next step. Everything else on Today feeds that number.
     var today:some View {
         let next = store.data.session?.slot ?? p.order.first(where:{!store.done.contains($0)})
         let scene = Landscape.forSession(next)
         return ScrollView(showsIndicators:false) {
-            VStack(spacing:16) {
-                Button {
-                    if let next {focus = next;tab = 2} else {tab = 3}
-                } label:{
-                    MountainHeader(scene:scene,caption:store.data.session.map{ $0.left(Date()) == 0 ? "Time’s up" : $0.started == nil ? "Paused" : "In progress" } ?? next.map{"Up next    /    \(p.lengths[$0]) min"} ?? "Day \(store.day)",
-                                   title:next.map{p.titles[$0]} ?? "Day complete.",
-                                   action:next == nil ? "pencil":"play.fill",framing:.standard)
-                }.buttonStyle(.plain).padding(.horizontal,-18).accessibilityIdentifier("upNext")
-                HStack(spacing:8) {
-                    Button {tab = 4} label:{
-                        HStack(spacing:12) {
-                            ZStack {
-                                Circle().stroke(Color.line,lineWidth:5)
-                                Circle().trim(from:0,to:Double(store.done.count)/3)
-                                    .stroke(scene.accent,style:StrokeStyle(lineWidth:5,lineCap:.round))
-                                    .rotationEffect(.degrees(-90))
-                                Text("\(store.done.count)/3").small(13)
-                            }.frame(width:48,height:48)
-                            VStack(alignment:.leading,spacing:3) {
-                                Text("Day \(store.day)").small(16)
-                                Text("\(store.done.reduce(0){$0+p.lengths[$1]}) / \(p.minutes) min").small(12).foregroundStyle(Color.ash)
-                            }
-                        }.frame(maxWidth:.infinity,minHeight:68).contentShape(Rectangle())
-                    }.accessibilityHint("View progress")
-                    Button {tab = 3} label:{
-                        VStack(spacing:6) {
-                            Image(systemName:"book.pages.fill").foregroundStyle(Color.violet)
-                            Text(store.entry(for:store.id).text.isEmpty ? "Write":"Read").small(13)
-                        }.frame(maxWidth:.infinity,minHeight:68).contentShape(Rectangle())
-                    }.frame(width:84)
-                    Button {showAlarm = true} label:{
-                        VStack(spacing:6) {
-                            Image(systemName:"alarm.fill").foregroundStyle(Landscape.dawn.accent)
-                            Text(clock(p.times[0])).small(12)
-                        }.frame(maxWidth:.infinity,minHeight:68).contentShape(Rectangle())
-                    }.frame(width:88).accessibilityHint("Edit alarm and sounds").sheet(isPresented:$showAlarm){AlarmSettings(profile:store.profile)}
-                }.padding(.horizontal,6).resetGlass(26)
-                HStack {
-                    Text(store.today.formatted(.dateTime.month(.abbreviated).day())).font(.label(16,.bold))
-                    Spacer()
-                    BlockerButton()
-                    Button(pendingOnly ? "Show all":"Hide done"){pendingOnly.toggle()}.small(14).foregroundStyle(scene.accent).frame(minHeight:44)
+            VStack(spacing:18) {
+                LandscapeArt(scene:scene,tor:Double(store.charge)).padding(.horizontal,-18)
+                VStack(spacing:4) {
+                    Text(store.streak > 1 ? "Day \(store.day), \(store.streak)-day streak":"Day \(store.day)")
+                        .small(14).foregroundStyle(scene.accent)
+                    ChargeMeter(level:store.charge)
+                }.padding(.horizontal,14)
+                if let next {
+                    Action(title:nextTitle(next),icon:"play.fill") {focus = next;tab = 2}
+                        .accessibilityIdentifier("upNext")
+                } else {
+                    Action(title:"Day complete. Write it down",icon:"pencil") {tab = 3}
+                        .accessibilityIdentifier("upNext")
                 }
                 VStack(spacing:0) {
-                ForEach(p.order.filter{ !pendingOnly || !store.done.contains($0) },id:\.self){i in
-                    let done = store.done.contains(i)
-                    let running = store.data.session?.slot == i
-                    HStack(spacing:4) {
-                        Badge(icon:icons[i],color:done ? .leaf:hues[i],side:36).frame(width:44)
-                        Button {
-                            focus = i
-                            tab = 2
-                        } label:{
-                            HStack(spacing:14) {
-                                VStack(spacing:4) {
-                                    Text(p.titles[i]).font(.label(16,.bold)).strikethrough(done).fixedSize(horizontal:false,vertical:true)
-                                    if running, let s = store.data.session {
-                                        TimelineView(.periodic(from:.now,by:1)) { c in
-                                            Text(s.left(c.date) == 0 ? "Time’s up" : "\(s.started == nil ? "Paused":"In progress") · \(duration(s.left(c.date)))").foregroundStyle(hues[i]).font(.label(14)).monospacedDigit()
-                                        }
-                                    } else {
-                                        Text("\(clock(p.times[i]))  ·  \(p.lengths[i]) min").foregroundStyle(Color.ash).font(.label(14))
-                                    }
-                                }.multilineTextAlignment(.center)
-                                
-                            }.frame(maxWidth:.infinity).contentShape(Rectangle())
-                        }.accessibilityIdentifier("session\(i)")
-                        Button {withAnimation{store.toggle(i)}} label:{
-                            Image(systemName:done ? "checkmark.circle.fill":"circle").contentTransition(.symbolEffect(.replace)).symbolEffect(.bounce,value:done).font(.system(size:24,weight:.regular)).foregroundStyle(done ? Color.leaf:Color(white:0.73)).frame(width:44,height:54)
-                        }.accessibilityLabel(done ? "Undo \(labels[i])":"Complete \(labels[i])")
-                    }.padding(.horizontal,8)
-                }
+                    ForEach(p.order,id:\.self) { i in sessionRow(i) }
+                    ForEach(p.dailyChores,id:\.self) { chore in
+                        CheckRow(title:chore,detail:"+\(Charge.worth(Charge.chore,start:p.startingCharge))%",icon:"house",color:.leaf,
+                                 done:store.choresDone.contains(chore),checkLabel:chore) {store.toggleChore(chore)}
+                    }
                 }.padding(.vertical,6).background(Color.panel,in:RoundedRectangle(cornerRadius:20))
                 Button {extras = true} label:{
-                    Label("Challenges & extra tasks",systemImage:"plus.circle").small(14).foregroundStyle(Color.violet).frame(minHeight:44)
+                    Text("Challenges & extra tasks").small(15).foregroundStyle(Color.violet).frame(maxWidth:.infinity,minHeight:44)
                 }
                 .sheet(isPresented:$extras){
                     NavigationStack {
@@ -134,11 +81,61 @@ struct Home: View {
                                     TaskList(key:store.id,canEdit:false)
                                 }
                             }.padding(18)
-                        }.toolbar { Button("Done"){extras = false} }
+                        }.multilineTextAlignment(.center).toolbar { Button("Done"){extras = false} }
                     }.presentationDetents([.medium,.large])
                 }
             }.padding(.horizontal,18).padding(.bottom,18).buttonStyle(Press())
-        }.landscapeTop(scene).sensoryFeedback(.success,trigger:store.done.count){$1 > $0}
+        }.landscapeTop(scene).sensoryFeedback(.success,trigger:store.charge){$1 > $0}
+    }
+    private func nextTitle(_ slot:Int) -> String {
+        guard let session = store.data.session else {return p.titles[slot]}
+        return session.left(Date()) == 0 ? "Time’s up. Check it off":session.started == nil ? "Resume your session":"Back to your session"
+    }
+    private func sessionRow(_ i:Int) -> some View {
+        let done = store.done.contains(i)
+        let session = store.data.session?.slot == i ? store.data.session:nil
+        return TimelineView(.periodic(from:.now,by:session?.started == nil ? 60:1)) { c in
+            CheckRow(title:p.titles[i],
+                     detail:session.map{ $0.left(c.date) == 0 ? "Time’s up":"\($0.started == nil ? "Paused":"In progress"), \(duration($0.left(c.date)))" }
+                        ?? "\(clock(p.times[i])), \(p.lengths[i]) min",
+                     icon:icons[i],color:hues[i],done:done,checkLabel:labels[i],openID:"session\(i)",
+                     open:{focus = i;tab = 2}) {store.toggle(i)}
+        }
+    }
+}
+
+/// One centered row: symbol, name, checkbox. The two outer columns match, so the name sits in the middle.
+struct CheckRow:View {
+    let title:String
+    let detail:String
+    let icon:String
+    let color:Color
+    let done:Bool
+    let checkLabel:String
+    var openID = ""
+    var open:(()->Void)? = nil
+    let toggle:()->Void
+
+    private var words:some View {
+        VStack(spacing:3) {
+            Text(title).font(.label(16,.bold)).strikethrough(done).fixedSize(horizontal:false,vertical:true)
+            Text(done ? "Done":detail).font(.label(14)).foregroundStyle(done ? Color.leaf:Color.ash).monospacedDigit()
+        }.multilineTextAlignment(.center).frame(maxWidth:.infinity,minHeight:58).contentShape(Rectangle())
+    }
+    var body:some View {
+        HStack(spacing:4) {
+            Image(systemName:icon).icon(17,.semibold).foregroundStyle(done ? Color.leaf:color).frame(width:44).accessibilityHidden(true)
+            if let open {
+                Button(action:open) {words}.accessibilityIdentifier(openID)
+            } else {
+                // The checkbox already speaks for the whole row.
+                words.accessibilityHidden(true).onTapGesture {withAnimation{toggle()}}
+            }
+            Button {withAnimation{toggle()}} label:{
+                Image(systemName:done ? "checkmark.square.fill":"square").contentTransition(.symbolEffect(.replace)).symbolEffect(.bounce,value:done)
+                    .icon(24).foregroundStyle(done ? Color.leaf:Color.ash).frame(width:44,height:54).contentShape(Rectangle())
+            }.accessibilityLabel(done ? "Undo \(checkLabel)":"Complete \(checkLabel)")
+        }.padding(.horizontal,8)
     }
 }
 
@@ -148,23 +145,24 @@ struct TaskList: View {
     var canEdit:Bool
     var body:some View {
         ForEach(store.tasks(for:key)) { task in
-            HStack {
+            HStack(spacing:0) {
                 Button {
                     var list = store.tasks(for:key)
                     if let i = list.firstIndex(where:{$0.id==task.id}) { list[i].done.toggle(); store.updateTasks(list,for:key) }
                 } label: {
-                    HStack {
-                        Image(systemName:task.done ? "checkmark.circle.fill":"circle").font(.title2).foregroundStyle(Color.leaf)
-                        Text(task.title).strikethrough(task.done).multilineTextAlignment(.center)
-
-                    }.contentShape(Rectangle())
+                    HStack(spacing:0) {
+                        Image(systemName:task.done ? "checkmark.square.fill":"square").font(.title2).foregroundStyle(Color.leaf).frame(width:44)
+                        Text(task.title).strikethrough(task.done).multilineTextAlignment(.center).frame(maxWidth:.infinity)
+                    }.frame(minHeight:44).contentShape(Rectangle())
                 }.accessibilityLabel(task.title).accessibilityValue(task.done ? "Done":"Open")
                 if canEdit {
                     Button {
                         store.updateTasks(store.tasks(for:key).filter{$0.id != task.id},for:key)
-                    } label:{Image(systemName:"trash").foregroundStyle(.red).frame(width:40,height:44)}.accessibilityLabel("Delete "+task.title)
+                    } label:{Image(systemName:"trash").foregroundStyle(Color.coral).frame(width:44,height:44).contentShape(Rectangle())}.accessibilityLabel("Delete "+task.title)
+                } else {
+                    Color.clear.frame(width:44,height:1)
                 }
-            }.padding(.vertical,5).tile()
+            }.background(Color.panel,in:RoundedRectangle(cornerRadius:14))
         }
     }
 }
@@ -186,40 +184,38 @@ struct Planner: View {
         VStack(spacing:0) {
             ScrollView(showsIndicators:false) {
                 VStack(spacing:18) {
-                Button {adjusting = true} label:{
-                    MountainHeader(scene:.forest,caption:"\(store.profile.minutes) min daily",title:"My plan",action:"pencil")
-                }.buttonStyle(.plain).padding(.horizontal,-18).accessibilityLabel("Edit routine")
-                Button { alarms = true } label:{
-                    HStack(spacing:10) {
-                        Image(systemName:"alarm.fill").foregroundStyle(Landscape.dawn.accent)
-                        Text("Alarm & sounds").font(.label(15,.bold))
-                        Spacer(minLength:0)
-                        Text(store.soundName(for:store.profile)).font(.label(14,.medium)).lineLimit(1)
-                            .foregroundStyle(Color.ash).layoutPriority(-1)
-                        Image(systemName:"chevron.right").font(.system(size:13,weight:.semibold))
-                    }.tile()
-                }.accessibilityLabel("Alarm & sounds").accessibilityValue(store.soundName(for:store.profile))
+                MountainHeader(scene:.forest,caption:"\(store.profile.minutes) min a day",title:"My plan",framing:.compact).padding(.horizontal,-18)
                 PlanList(p:store.profile)
-                DisclosureGroup("Practice exercises"){Week(p:store.profile).padding(.top,12)}.font(.label(16,.medium))
-                Text("Extra tasks").headline(22).padding(.top,4)
+                Action(title:"Edit routine",icon:"pencil") {adjusting = true}
+                Button { alarms = true } label:{
+                    VStack(spacing:3) {
+                        Text("Alarm & sounds").font(.label(16,.bold))
+                        Text(store.soundName(for:store.profile)).font(.label(14)).foregroundStyle(Color.ash).lineLimit(1)
+                    }.padding(.vertical,8).tile()
+                }.accessibilityLabel("Alarm & sounds").accessibilityValue(store.soundName(for:store.profile))
+                Text("Extra tasks").headline(24).padding(.top,14)
                 SceneSelector(label:"Day",options:["Today","Tomorrow"],scene:.forest,selection:$taskDay)
-                HStack {
-                    TextField("Add a task",text:$text).submitLabel(.done).onSubmit(add)
-                    Button(action:add) { Image(systemName:"plus.circle.fill").font(.title).foregroundStyle(text.clean.isEmpty ? Color.ash:Color.leaf).frame(width:44,height:44) }.accessibilityLabel("Add task").disabled(text.clean.isEmpty)
-                }.tile()
+                HStack(spacing:0) {
+                    Color.clear.frame(width:44,height:1)
+                    TextField("Add a task",text:$text).submitLabel(.done).onSubmit(add).multilineTextAlignment(.center)
+                    Button(action:add) { Image(systemName:"plus.square.fill").font(.title).foregroundStyle(text.clean.isEmpty ? Color.ash:Color.leaf).frame(width:44,height:44) }.accessibilityLabel("Add task").disabled(text.clean.isEmpty)
+                }.background(Color.panel,in:RoundedRectangle(cornerRadius:14))
                 TaskList(key:key,canEdit:true)
+                DisclosureGroup("Practice exercises"){Week(p:store.profile).padding(.top,12)}.font(.label(16,.medium)).padding(.top,14)
                 DisclosureGroup("Preferences") {
-                Toggle("Daily reminders",isOn:Binding(get:{store.data.reminders},set:{store.remind($0)})).tile()
-                Text("Get an alert at each start time and when a timer ends.").font(.label(14)).foregroundStyle(Color.ash)
-                Button("Revisit onboarding") {
-                    var p = store.profile
-                    p.wantsAlerts = store.data.reminders
-                    store.data.draft = p
-                    store.data.page = 0
-                    editing = true
-                }.frame(maxWidth:.infinity,minHeight:46).foregroundStyle(Color.leaf)
+                    VStack(spacing:10) {
+                        Toggle("Daily reminders",isOn:Binding(get:{store.data.reminders},set:{store.remind($0)})).tint(.leaf).tile()
+                        Text("Get an alert at each start time and when a timer ends.").font(.label(14)).foregroundStyle(Color.ash)
+                        Button("Revisit onboarding") {
+                            var p = store.profile
+                            p.wantsAlerts = store.data.reminders
+                            store.data.draft = p
+                            store.data.page = 0
+                            editing = true
+                        }.frame(maxWidth:.infinity,minHeight:46).foregroundStyle(Color.leaf)
+                    }.padding(.top,10)
                 }
-                }.padding(.horizontal,18).padding(.bottom,18)
+                }.multilineTextAlignment(.center).padding(.horizontal,18).padding(.bottom,18)
             }.landscapeTop(.forest).scrollDismissesKeyboard(.interactively)
         }
             .sheet(isPresented:$adjusting){QuickEdit(p:store.profile)}
@@ -272,12 +268,15 @@ struct Journal:View {
                     if field == nil {
                     MountainHeader(scene:.forMood(entry.mood),caption:selected.formatted(.dateTime.weekday(.wide)),title:"My notebook",framing:.compact).padding(.horizontal,-18)
                     }
+                    ZStack {
+                        Button {field = nil;archive = true} label:{Image(systemName:"books.vertical").frame(width:44,height:44)}.accessibilityLabel("All entries")
+                            .frame(maxWidth:.infinity,alignment:.trailing)
                     HStack {
                         Button {turn(-1)} label:{Image(systemName:"chevron.left").frame(width:44,height:44)}.accessibilityLabel("Previous day")
                     Button { field = nil; showDates = true } label: {
                         Label(selected.formatted(date:.abbreviated,time:.omitted),systemImage:"calendar")
                             .font(.label(15,.bold)).foregroundStyle(Landscape.forMood(entry.mood).accent)
-                            .frame(minHeight:44).padding(.horizontal,16).resetGlass(30)
+                            .frame(minHeight:44).padding(.horizontal,16).resetGlass(14)
                     }.accessibilityLabel("Journal date")
                         .accessibilityValue(selected.formatted(date:.long,time:.omitted))
                         .sheet(isPresented:$showDates) {
@@ -289,11 +288,10 @@ struct Journal:View {
                                         .tint(Landscape.forMood(entry.mood).accent)
                                     Action(title:"Done",icon:"checkmark") { showDates = false }
                                 }.padding(20)
-                            }.presentationDetents([.height(520),.large]).presentationBackground(Color.night)
+                            }.presentationDetents([.height(520),.large]).presentationBackground(Color.paper)
                         }
                         Button {turn(1)} label:{Image(systemName:"chevron.right").frame(width:44,height:44)}.accessibilityLabel("Next day").disabled(Calendar.current.isDateInToday(selected))
-                        Spacer()
-                        Button {field = nil;archive = true} label:{Image(systemName:"books.vertical").frame(width:44,height:44)}.accessibilityLabel("All entries")
+                    }
                     }
                 }
 
@@ -306,17 +304,18 @@ struct Journal:View {
                             withAnimation(.bouncy){store.save(next,for:key)}
                         } label:{
                             let color = Landscape.forMood(i).accent
-                            Image(systemName:["cloud.heavyrain","cloud.rain","cloud","cloud.sun","sun.max"][i]).font(.system(size:23,weight:.medium)).foregroundStyle(entry.mood == i ? Color.night:color).frame(maxWidth:.infinity,minHeight:44).background(entry.mood == i ? color:Color.clear,in:RoundedRectangle(cornerRadius:16))
+                            Image(systemName:["cloud.heavyrain","cloud.rain","cloud","cloud.sun","sun.max"][i]).icon(23,.medium).foregroundStyle(entry.mood == i ? Color.paper:color).frame(maxWidth:.infinity,minHeight:44).background(entry.mood == i ? color:Color.clear,in:RoundedRectangle(cornerRadius:16))
                         }.accessibilityLabel(moods[i]).accessibilityAddTraits(entry.mood == i ? .isSelected:[])
                     }
                 }
                 if let mood = entry.mood {Text(moods[mood]).id(mood).transition(.scale.combined(with:.opacity)).foregroundStyle(Landscape.forMood(mood).accent).small(15)}
                 }
-                VStack(alignment:.leading,spacing:14) {
-                    HStack {
+                VStack(spacing:14) {
+                    HStack(spacing:0) {
+                    Color.clear.frame(width:44,height:1)
                     TextField("Untitled",text:Binding(get:{entry.title ?? ""},set:{value in
                         var next = entry; next.title = value; store.save(next,for:key)
-                    })).font(.display(25)).focused($field,equals:.title)
+                    })).font(.display(25)).multilineTextAlignment(.center).focused($field,equals:.title)
                     Menu {
                         ForEach(["What went well?","What do I want to remember?","What got in the way?","What will I try tomorrow?","What am I grateful for?","Free write"],id:\.self) { prompt in
                             Button(prompt) {var next = entry; next.prompt = prompt; store.save(next,for:key)}
@@ -329,22 +328,21 @@ struct Journal:View {
                     }
                     TextField(entry.prompt != nil ? "Start writing…" : store.data.log[key]?.profile.checkIn ?? store.profile.checkIn ?? "What went well?",text:Binding(get:{entry.text},set:{value in
                         var next = entry; next.text = value; store.save(next,for:key)
-                    }),axis:.vertical).lineLimit(8...).font(.label(17)).lineSpacing(9)
+                    }),axis:.vertical).lineLimit(8...).font(.label(17)).lineSpacing(9).multilineTextAlignment(.leading)
                     .background {
                         if entry.text.isEmpty {
                             Canvas { context,size in
                                 for y in stride(from:CGFloat(30),to:size.height,by:30) {
-                                    context.fill(Path(CGRect(x:0,y:y,width:size.width,height:1)),with:.color(.white.opacity(0.065)))
+                                    context.fill(Path(CGRect(x:0,y:y,width:size.width,height:1)),with:.color(Color.line))
                                 }
                             }.allowsHitTesting(false)
                         }
                     }.accessibilityIdentifier("reflection").focused($field,equals:.body)
                     HStack {
                         Text("\(entry.text.split(whereSeparator:\.isWhitespace).count) words")
-                        Spacer()
-                        if store.data.entries?[key] != nil {Text("Saved")}
+                        if store.data.entries?[key] != nil {Text("Saved").foregroundStyle(Color.leaf)}
                     }.small(12).foregroundStyle(Color.ash)
-                }.multilineTextAlignment(.leading).padding(20).background(Color.panel,in:RoundedRectangle(cornerRadius:20))
+                }.padding(20).background(Color.panel,in:RoundedRectangle(cornerRadius:20))
             }.padding(.horizontal,18).padding(.bottom,18)
         }.landscapeTop(.forMood(entry.mood)).scrollDismissesKeyboard(.interactively)
             .toolbar { ToolbarItemGroup(placement:.keyboard){Spacer();Button("Done",systemImage:"checkmark"){field = nil}.labelStyle(.iconOnly)} }
@@ -369,14 +367,9 @@ struct Journal:View {
                         let numbers = k.split(separator:"-").compactMap{Int($0)}
                         if numbers.count==3, let day = Calendar.current.date(from:DateComponents(year:numbers[0],month:numbers[1],day:numbers[2])) {selected = day; field = nil;archive = false}
                     } label:{
-                        HStack {
-                            Text(e.mood.map{moods[$0]} ?? "Note").small().foregroundStyle(Color.leaf)
-                            VStack() {
-                                Text(k).small().foregroundStyle(Color.ash)
-                                Text((e.title ?? "").clean.isEmpty ? (e.text.isEmpty ? "Mood check-in":e.text) : (e.title ?? "")).lineLimit(1)
-                            }
-
-                            Image(systemName:"chevron.right")
+                        VStack(spacing:4) {
+                            Text((e.title ?? "").clean.isEmpty ? (e.text.isEmpty ? "Mood check-in":e.text) : (e.title ?? "")).font(.label(16,.bold)).lineLimit(1)
+                            Text(e.mood.map{"\(k), \(moods[$0].lowercased())"} ?? k).font(.label(14)).foregroundStyle(Color.ash)
                         }.padding(.vertical,8).tile()
                     }
                 }
@@ -412,4 +405,10 @@ private struct TimerStrip:View {
             }.font(.label(15,.bold)).padding(.leading,18).padding(.trailing,6).buttonStyle(.plain)
         }
     }
+}
+
+#Preview("Today") {
+    let store = Store(defaults:UserDefaults(suiteName:"reset.previews")!)
+    if store.data.active == nil {store.commit(Profile())}
+    return Home().environmentObject(store).font(.label(16,.medium))
 }

@@ -46,7 +46,7 @@ private struct BlockerPanel:View {
         NavigationStack {
             ScrollView {
                 VStack(spacing:20) {
-                    Image(systemName:enabled ? "lock.shield.fill":"shield").font(.system(size:48)).foregroundStyle(Color.violet)
+                    Image(systemName:enabled ? "lock.shield.fill":"shield").icon(48).foregroundStyle(Color.violet)
                     Text("App blocker").headline(30)
                     Text("Block selected apps, categories and websites until you turn blocking off here. Ending a timer won’t unblock them.")
                         .foregroundStyle(Color.ash)
@@ -76,9 +76,9 @@ private struct BlockerPanel:View {
                     if enabled {Action(title:"Stop blocking") {stop()}}
                     if !errorMessage.isEmpty {Text(errorMessage).foregroundStyle(Color.ash)}
                 }.padding(24).multilineTextAlignment(.center)
-            }.background(Color.night.ignoresSafeArea())
+            }.background(Color.paper.ignoresSafeArea())
             .toolbar {ToolbarItem(placement:.confirmationAction) {Button("Done"){dismiss()}}}
-        }.preferredColorScheme(.dark)
+        }.preferredColorScheme(.light)
         .onAppear {
             if let value = try? JSONDecoder().decode(FamilyActivitySelection.self,from:saved) {selection = value}
             if auth.authorizationStatus == .denied {stop(); saved = Data(); selection = FamilyActivitySelection()}

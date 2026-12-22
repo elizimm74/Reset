@@ -172,3 +172,45 @@ extension PlanTests {
         XCTAssertEqual(Store(defaults:d).entry(for:store.id).title,"Sunday")
     }
 }
+
+extension PlanTests {
+    func testChargeRules() {
+        for minutes in stride(from:0,through:600,by:30) {
+            for feeling in Charge.feelings {
+                let start = Charge.start(scrollMinutes:minutes,feeling:feeling)
+                XCTAssertTrue((15...60).contains(start))
+                XCTAssertEqual(Charge.level(start:start,points:0),start)
+                XCTAssertEqual(Charge.level(start:start,points:Charge.full),100)
+                let levels = (0...200).map{Charge.level(start:start,points:$0)}
+                XCTAssertEqual(levels,levels.sorted())
+            }
+        }
+    }
+    func testChargeFollowsTheDay() {
+        let key = UUID().uuidString
+        let defaults = UserDefaults(suiteName:key)!
+        defer {defaults.removePersistentDomain(forName:key)}
+        let s = Store(defaults:defaults)
+        s.commit(Profile())
+        let start = s.profile.startingCharge
+        XCTAssertEqual(s.charge,start)
+        for i in 0...2 {s.toggle(i)}
+        let sessions = s.charge
+        XCTAssertGreaterThan(sessions,start)
+        XCTAssertLessThan(sessions,100)
+        for chore in s.profile.dailyChores {s.toggleChore(chore)}
+        XCTAssertEqual(s.charge,100)
+        XCTAssertEqual(Store(defaults:defaults).charge,100)
+        s.toggle(0)
+        XCTAssertLessThan(s.charge,100)
+        s.toggleChore("Not a chore on this plan")
+        let before = s.charge, id = s.id
+        s.refresh(Calendar.current.date(byAdding:.day,value:1,to:s.today)!)
+        XCTAssertEqual(s.charge,start)
+        XCTAssertEqual(s.charge(for:id),before)
+    }
+    func testOnboardingHasOneQuestionPerPage() {
+        XCTAssertGreaterThan(Setup.Page.allCases.count,25)
+        XCTAssertEqual(Setup.Page.allCases.map(\.rawValue),Array(0..<Setup.Page.allCases.count))
+    }
+}

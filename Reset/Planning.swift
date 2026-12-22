@@ -19,11 +19,11 @@ struct TimeChoice: View {
             HStack(spacing:8) {
                 Text(clock(minutes)).font(prominent ? .display(28):.label(16,.bold))
                     .monospacedDigit().fixedSize(horizontal:true,vertical:true)
-                Image(systemName:"chevron.up.chevron.down").font(.system(size:12,weight:.semibold))
+                Image(systemName:"chevron.up.chevron.down").icon(12,.semibold)
             }
             .padding(.horizontal,prominent ? 22:13).frame(minHeight:prominent ? 50:44)
             .foregroundStyle(prominent ? scene.accent:.ink)
-            .background(prominent ? scene.accent.opacity(0.13):Color.line,in:Capsule())
+            .background(prominent ? scene.accent.opacity(0.13):Color.line,in:RoundedRectangle(cornerRadius:12))
         }.buttonStyle(Press()).accessibilityLabel(label).accessibilityValue(clock(minutes))
         .accessibilityHint("Opens the time picker")
         .sheet(isPresented:$editing) {
@@ -33,7 +33,7 @@ struct TimeChoice: View {
                     .datePickerStyle(.wheel).labelsHidden().frame(maxWidth:.infinity)
                 Action(title:"Done",icon:"checkmark") { editing = false }
             }.padding(.horizontal,20).padding(.vertical,12)
-                .presentationDetents([.height(365)]).presentationBackground(Color.night)
+                .presentationDetents([.height(365)]).presentationBackground(Color.paper)
         }
     }
 }
@@ -50,14 +50,14 @@ struct Budget: View {
                     }.accessibilityLabel("\(n) minutes").buttonStyle(Press())
                 }
             }.sensoryFeedback(.selection,trigger:p.minutes)
-            Text("\(p.minutes) MINUTES PER DAY").small().foregroundStyle(Color.ash)
+            Text("\(p.minutes) minutes a day").small(15).foregroundStyle(Color.ash)
             GeometryReader { g in
                 HStack(spacing:3) {
                     ForEach(0..<3) { i in
                         Rectangle().fill(lights[i]).frame(width:(g.size.width-6)*CGFloat(p.lengths[i])/CGFloat(p.minutes))
                     }
-                }.clipShape(Capsule())
-            }.frame(height:9)
+                }.clipShape(RoundedRectangle(cornerRadius:4))
+            }.frame(height:12)
             ForEach(0..<3) { i in
                 HStack {
                     Image(systemName:icons[i]).frame(width:26).foregroundStyle(hues[i])
@@ -96,12 +96,12 @@ struct PlanList: View {
             ForEach(p.order,id:\.self) { i in
                 HStack(spacing:14) {
                     Image(systemName:icons[i]).frame(width:30).foregroundStyle(hues[i]).font(.title2)
-                    VStack(spacing:7) {
-                        Text("\(clock(p.times[i]))   /   \(p.lengths[i]) MIN").small().foregroundStyle(hues[i])
-                        Text(p.titles[i]).font(.label(14,.semibold)).fixedSize(horizontal:false,vertical:true)
-                    }
-
-                }.padding(.vertical,8).tile()
+                    VStack(spacing:3) {
+                        Text(p.titles[i]).font(.label(16,.bold)).fixedSize(horizontal:false,vertical:true)
+                        Text("\(clock(p.times[i])), \(p.lengths[i]) min").font(.label(14)).foregroundStyle(Color.ash)
+                    }.frame(maxWidth:.infinity)
+                    Color.clear.frame(width:30,height:1)
+                }.padding(.vertical,10).tile()
             }
         }
     }
