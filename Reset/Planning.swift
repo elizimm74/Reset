@@ -102,14 +102,14 @@ struct PlanList: View {
             }.frame(height:7).accessibilityHidden(true).padding(.bottom,6)
             ForEach(p.order,id:\.self) { i in
                 HStack(spacing:12) {
-                    Badge(icon:icons[i],color:hues[i],side:39)
+                    Image(systemName:icons[i]).foregroundStyle(Color.ash).frame(width:30)
                     VStack(alignment:.leading,spacing:4) {
                         Text(p.titles[i]).font(.label(16,.bold)).fixedSize(horizontal:false,vertical:true)
                         Text("\(clock(p.times[i]))  ·  \(p.lengths[i]) min").font(.label(13)).foregroundStyle(Color.ash)
                     }.multilineTextAlignment(.leading)
                     Spacer(minLength:0)
                     Text("\(p.shares[i])%").font(.display(20)).foregroundStyle(hues[i])
-                }.padding(.vertical,12).tile()
+                }.padding(.vertical,10)
             }
         }
     }

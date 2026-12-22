@@ -48,6 +48,7 @@ struct Home: View {
     var today:some View {
         let next = store.data.session?.slot ?? p.order.first(where:{!store.done.contains($0)})
         let scene = Landscape.dusk
+        let score = store.done.reduce(0){$0+p.shares[$1]}
         return ScrollView(showsIndicators:false) {
             VStack(spacing:14) {
                 LandscapeArt(scene:scene,framing:.panorama)
@@ -62,9 +63,14 @@ struct Home: View {
                                 Image(systemName:p.wakeAlarm == true ? "alarm.fill":"alarm").frame(width:44,height:44)
                             }.accessibilityLabel("Edit alarm and sounds").sheet(isPresented:$showAlarm){AlarmSettings(profile:p)}
                         }.padding(.leading,22).padding(.trailing,12)
+                        .overlay {
+                            Button {scoreDetails = true} label:{
+                                DailyBattery(score:score)
+                                    .frame(width:70,height:44).contentShape(Rectangle())
+                            }.accessibilityLabel("How your score works").accessibilityValue("\(score) percent charged")
+                        }
                     }
                     .overlay(alignment:.bottom) {
-                        let score = store.done.reduce(0){$0+p.shares[$1]}
                         Button {scoreDetails = true} label:{
                             VStack(spacing:0) {
                                 Text("DAY \(store.day)  ·  PROGRESS").small(12).tracking(1.2)
@@ -99,7 +105,7 @@ struct Home: View {
                     if pendingOnly && store.done.count == 3 {
                         Button("All done · Show all"){pendingOnly = false}.frame(minHeight:44)
                     }
-                }.padding(.vertical,3).background(Color.panel,in:RoundedRectangle(cornerRadius:20))
+                }
                 HStack {
                     BlockerButton()
                     Spacer()
@@ -150,7 +156,7 @@ struct Home: View {
                     .contentTransition(.symbolEffect(.replace)).symbolEffect(.bounce,value:done)
                     .font(.system(size:21)).foregroundStyle(done ? Color.ink:Color.ash.opacity(0.55)).frame(width:44,height:56)
             }.accessibilityLabel(done ? "Undo \(labels[i])":"Complete \(labels[i])")
-        }.padding(.leading,13).padding(.trailing,4).padding(.vertical,2)
+        }.padding(.vertical,2)
     }
 }
 
@@ -192,7 +198,8 @@ struct TaskList: View {
                 } label: {
                     HStack {
                         Image(systemName:task.done ? "checkmark.circle.fill":"circle").font(.title2).foregroundStyle(Color.leaf)
-                        Text(task.title).strikethrough(task.done).multilineTextAlignment(.center)
+                        Text(task.title).strikethrough(task.done).multilineTextAlignment(.leading)
+                        Spacer(minLength:0)
 
                     }.contentShape(Rectangle())
                 }.accessibilityLabel(task.title).accessibilityValue(task.done ? "Done":"Open")
@@ -201,7 +208,7 @@ struct TaskList: View {
                         store.updateTasks(store.tasks(for:key).filter{$0.id != task.id},for:key)
                     } label:{Image(systemName:"trash").foregroundStyle(.red).frame(width:40,height:44)}.accessibilityLabel("Delete "+task.title)
                 }
-            }.padding(.vertical,5).tile()
+            }.frame(minHeight:44)
         }
     }
 }
@@ -450,6 +457,64 @@ private struct TimerStrip:View {
                     }.accessibilityLabel(paused ? "Resume timer":"Pause timer")
                 }
             }.font(.label(15,.bold)).padding(.leading,18).padding(.trailing,6).buttonStyle(.plain)
+        }
+    }
+}
+
+private struct DailyBattery: View {
+    let score: Int
+    @Environment(\.accessibilityReduceMotion) private var still
+    @State private var blinking = false
+    @State private var raised = false
+    @State private var cheering = false
+
+    var body: some View {
+        ZStack {
+            Capsule().fill(.white).frame(width:4,height:13).offset(x:29)
+            RoundedRectangle(cornerRadius:10).fill(.white).frame(width:52,height:30)
+            ZStack(alignment:.leading) {
+                Color(rgb:0xe2dfec)
+                Color(rgb:0xa1e7ce)
+                    .frame(width:47 * CGFloat(score) / 100)
+                    .animation(still ? nil:.smooth(duration:0.48),value:score)
+            }.frame(width:47,height:25).clipShape(RoundedRectangle(cornerRadius:8))
+            ForEach([-1,1],id:\.self) { side in
+                Capsule().fill(Color.night)
+                    .frame(width:blinking ? 6:4,height:blinking ? 2:7)
+                    .offset(x:CGFloat(side)*9,y:-1)
+                Ellipse().fill(Color(rgb:0xf4a7aa)).frame(width:6,height:3)
+                    .offset(x:CGFloat(side)*14,y:4)
+            }
+            Path { path in
+                path.move(to:CGPoint(x:0,y:0))
+                path.addQuadCurve(to:CGPoint(x:8,y:0),control:CGPoint(x:4,y:score == 100 ? 8:5))
+            }.stroke(Color.night,style:StrokeStyle(lineWidth:1.9,lineCap:.round))
+                .frame(width:8,height:5).offset(y:5)
+        }
+        .frame(width:62,height:32)
+        .offset(x:-2)
+        .scaleEffect(cheering ? 1.12:1)
+        .rotationEffect(.degrees(cheering ? -8:0))
+        .offset(y:cheering ? -4 : raised ? -1.5:1.5)
+        .task(id:still) {
+            raised = false
+            blinking = false
+            guard !still else {return}
+            withAnimation(.easeInOut(duration:1.6).repeatForever()) {raised = true}
+            do {
+                while !Task.isCancelled {
+                    try await Task.sleep(for:.seconds(3.7))
+                    withAnimation(.linear(duration:0.07)) {blinking = true}
+                    try await Task.sleep(for:.milliseconds(150))
+                    withAnimation(.linear(duration:0.08)) {blinking = false}
+                }
+            } catch {blinking = false}
+        }
+        .task(id:score) {
+            guard !still, score > 0 else {cheering = false;return}
+            withAnimation(.spring(duration:0.2)) {cheering = true}
+            do {try await Task.sleep(for:.milliseconds(240))} catch {return}
+            withAnimation(.spring(duration:0.38,bounce:0.45)) {cheering = false}
         }
     }
 }
