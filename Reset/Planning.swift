@@ -92,16 +92,24 @@ struct Schedule: View {
 struct PlanList: View {
     var p: Profile
     var body: some View {
-        VStack(spacing:12) {
-            ForEach(p.order,id:\.self) { i in
-                HStack(spacing:14) {
-                    Image(systemName:icons[i]).frame(width:30).foregroundStyle(hues[i]).font(.title2)
-                    VStack(spacing:7) {
-                        Text("\(clock(p.times[i]))   /   \(p.lengths[i]) MIN").small().foregroundStyle(hues[i])
-                        Text(p.titles[i]).font(.label(14,.semibold)).fixedSize(horizontal:false,vertical:true)
+        VStack(spacing:10) {
+            GeometryReader { proxy in
+                HStack(spacing:4) {
+                    ForEach(p.order,id:\.self) { i in
+                        Capsule().fill(hues[i]).frame(width:max(0,proxy.size.width-8)*CGFloat(p.shares[i])/100)
                     }
-
-                }.padding(.vertical,8).tile()
+                }
+            }.frame(height:7).accessibilityHidden(true).padding(.bottom,6)
+            ForEach(p.order,id:\.self) { i in
+                HStack(spacing:12) {
+                    Badge(icon:icons[i],color:hues[i],side:39)
+                    VStack(alignment:.leading,spacing:4) {
+                        Text(p.titles[i]).font(.label(16,.bold)).fixedSize(horizontal:false,vertical:true)
+                        Text("\(clock(p.times[i]))  ·  \(p.lengths[i]) min").font(.label(13)).foregroundStyle(Color.ash)
+                    }.multilineTextAlignment(.leading)
+                    Spacer(minLength:0)
+                    Text("\(p.shares[i])%").font(.display(20)).foregroundStyle(hues[i])
+                }.padding(.vertical,12).tile()
             }
         }
     }

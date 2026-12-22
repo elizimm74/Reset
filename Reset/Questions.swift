@@ -18,7 +18,7 @@ extension Setup {
                             draft.rule.wrappedValue = nil
                         }
                     } label:{
-                        let accent = [Color.blueInk,.violet,.white,.leaf][i%4]
+                        let accent = [Color.blueInk,.violet,Landscape.dawn.accent,.leaf][i%4]
                         VStack(spacing:6) {
                             Image(systemName:item.icon).font(.system(size:21,weight:.medium))
                                 .foregroundStyle(on ? Color.night:accent)
@@ -43,14 +43,7 @@ extension Setup {
             heading(finished ? "One thing down." : "Try a lighter day.",finished ? "You did it. That first task is checked off in Today." : "Here’s a 15-minute routine you can start with.")
             if finished {Label(starter.task,systemImage:"checkmark.circle.fill").foregroundStyle(Color.leaf).font(.label(16,.medium))}
             Text("Your 15-minute plan").headline(23).padding(.top,10)
-            ForEach(0..<3){i in
-                HStack {
-                    Badge(icon:icons[i],color:hues[i],side:42)
-                    Text([p.move.rawValue,p.focus.clean.isEmpty ? "Finish one open task":p.focus,p.skill.clean.isEmpty ? "Practice a skill":p.skill][i]).font(.label(16,.medium))
-
-                    Text("5 min").foregroundStyle(Color.ash)
-                }
-            }
+            PlanList(p:starterPlan)
         case 4:
             heading("What do you want more time for?")
             LazyVGrid(columns:[GridItem(.flexible()),GridItem(.flexible())],spacing:8) {
@@ -202,6 +195,7 @@ extension Setup {
             Comparison(p:p).padding(.top,20)
         default:
             heading(p.name.clean.isEmpty ? "Your day is ready." : "Your day is ready, \(p.name.clean).","\(p.minutes) minutes · 3 sessions")
+            Text("Finish these three sessions to reach 100%. Longer sessions earn a bigger share.").font(.label(15)).foregroundStyle(Color.ash)
             PlanList(p:p)
             Text("First practice").small(15).foregroundStyle(Color.ash)
             Text(p.practice[0]).headline(21)

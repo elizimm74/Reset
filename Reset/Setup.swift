@@ -72,7 +72,7 @@ struct Setup: View {
         }
     }
     var starter:Starter {starters[p.starter ?? 0]}
-    func quickStart(){
+    var starterPlan:Profile {
         var fast = p
         fast.minutes = 15
         fast.wakeAlarm = false
@@ -81,7 +81,10 @@ struct Setup: View {
         fast.goal = .routine
         if fast.focus.clean.isEmpty {fast.focus = "Finish one open task"}
         if fast.skill.clean.isEmpty {fast.skill = "Practice a skill"}
-        store.data.draft = fast
+        return fast
+    }
+    func quickStart() {
+        store.data.draft = starterPlan
         go(23)
     }
     func go(_ to:Int) {
@@ -164,7 +167,7 @@ struct Setup: View {
                 VStack(spacing:0) {
                     WelcomePoster(compact:small)
                     Color.clear.frame(height:24)
-                    Text("Make room for the things\nyou keep putting off.")
+                    Text("Build a day around three goals.\nFinish all three to reach 100%.")
                         .font(.label(small ? 16:18)).lineSpacing(2).foregroundStyle(Color.ash)
                     Color.clear.frame(height:24)
                     VStack(spacing:6) {

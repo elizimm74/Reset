@@ -11,7 +11,7 @@ extension Color {
     static let panel = Color(red:0.105,green:0.106,blue:0.15)
     static let line = Color(red:0.19,green:0.20,blue:0.24)
 }
-let hues: [Color] = [.white,.blueInk,.violet]
+let hues: [Color] = [Color(rgb:0xffa9cf),.blueInk,.violet]
 let lights: [Color] = hues
 struct Mark: View {
     var size = 30.0

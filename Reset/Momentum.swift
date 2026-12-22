@@ -129,16 +129,7 @@ struct WeeklyInsight:View {
             }
             HStack(alignment:.bottom,spacing:10) {
                 ForEach(dates,id:\.self){date in
-                    let count = store.data.log[dayKey(date)]?.done.count ?? 0
-                    VStack(spacing:6) {
-                        Text("\(count)").small(11).foregroundStyle(Color.ash)
-                        VStack(spacing:3) {
-                            ForEach((1...3).reversed(),id:\.self){i in
-                                RoundedRectangle(cornerRadius:4).fill(i<=count ? Color.violet:Color.panel).frame(height:16).animation(.bouncy.delay(Double(i)*0.05),value:count)
-                            }
-                        }
-                        Text(date.formatted(.dateTime.weekday(.narrow))).small(11)
-                    }.frame(maxWidth:.infinity)
+                    DayColumn(date:date,record:store.data.log[dayKey(date)],today:date == store.today)
                 }
             }
             HStack(spacing:8) {
@@ -180,5 +171,32 @@ struct WeeklyInsight:View {
             Image(systemName:earned ? icon:"lock").foregroundStyle(earned ? Color.white:Color.ash)
             Text(title).font(.label(11,.medium)).multilineTextAlignment(.center)
         }.frame(maxWidth:.infinity,minHeight:72).background(Color.panel,in:RoundedRectangle(cornerRadius:14))
+    }
+}
+
+private struct DayColumn:View {
+    let date:Date
+    let record:Record?
+    let today:Bool
+    var body:some View {
+        let shares = record?.profile.shares ?? [33,34,33]
+        let done = record?.done ?? []
+        let score = done.reduce(0){$0 + shares[$1]}
+        VStack(spacing:7) {
+            Text("\(score)%").small(11).lineLimit(1).minimumScaleFactor(0.7)
+                .foregroundStyle(score == 100 ? Color.leaf:.ash)
+            VStack(spacing:3) {
+                ForEach([2,1,0],id:\.self){slot in
+                    RoundedRectangle(cornerRadius:5)
+                        .fill(done.contains(slot) ? hues[slot]:Color.panel)
+                        .frame(height:CGFloat(shares[slot])*0.8)
+                }
+            }
+            Text(date.formatted(.dateTime.weekday(.narrow))).small(12)
+                .foregroundStyle(today ? Color.night:.ink)
+                .frame(width:24,height:24).background(today ? Color.violet:.clear,in:Circle())
+        }.frame(maxWidth:.infinity)
+            .accessibilityElement(children:.ignore)
+            .accessibilityLabel("\(date.formatted(date:.long,time:.omitted)), \(score) percent")
     }
 }

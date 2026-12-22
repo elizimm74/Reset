@@ -335,6 +335,20 @@ extension Flow {
             app.buttons[title].tap()
         }
         snap("Dashboard")
+        app.buttons["Complete Wake & move"].tap()
+        app.buttons["Complete Deep work"].tap()
+        snap("TwoDone")
+        let score = app.buttons["Daily reset, 67 percent"]
+        XCTAssertTrue(score.waitForExistence(timeout:4))
+        score.tap()
+        XCTAssertTrue(app.staticTexts["Your daily 100%"].waitForExistence(timeout:4))
+        app.buttons["Done"].tap()
+        app.buttons["Complete Skill practice"].tap()
+        XCTAssertTrue(app.buttons["Daily reset, 100 percent"].waitForExistence(timeout:4))
+        snap("FullDay")
+        app.buttons["Undo Wake & move"].tap()
+        app.buttons["Undo Deep work"].tap()
+        app.buttons["Undo Skill practice"].tap()
         let blocker = app.buttons["appBlocker"].firstMatch
         XCTAssertTrue(blocker.isHittable)
         blocker.tap()

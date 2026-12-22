@@ -5,6 +5,20 @@ import AVFoundation
 @testable import Reset
 
 final class PlanTests: XCTestCase {
+    func testPersonalizedShares() {
+        for goal in Goal.allCases {
+            for minutes in stride(from:15,through:120,by:5) {
+                var profile = Profile()
+                profile.minutes = minutes
+                profile.goal = goal
+                XCTAssertEqual(profile.shares.reduce(0,+),100)
+                for i in 0..<3 {
+                    XCTAssertEqual(Double(profile.shares[i]),100*Double(profile.lengths[i])/Double(minutes),accuracy:1)
+                }
+            }
+        }
+    }
+
     func testBrandFonts() throws {
         for (file, name) in ResetType.families {
             XCTAssertNotNil(Bundle.main.url(forResource:file,withExtension:"ttf"))
