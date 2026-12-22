@@ -355,7 +355,7 @@ struct ResetApp: App {
             .background(Color.paper.ignoresSafeArea())
             .font(.label(16,.medium))
             .environmentObject(store)
-            .preferredColorScheme(store.data.active == nil ? .light:.dark)
+            .preferredColorScheme(.dark)
             .tint(.violet)
             .onChange(of:scene) { if scene == .active { store.refresh();store.syncLiveTimer() } }
             .onReceive(NotificationCenter.default.publisher(for:.NSCalendarDayChanged)) { _ in store.refresh() }

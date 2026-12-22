@@ -1,7 +1,8 @@
 import SwiftUI
 
 extension Color {
-    /// Onboarding is a white page. The app itself is a night landscape.
+    /// The whole app, onboarding included, uses the second (night) color of each pair.
+    /// The app is locked to dark in Reset.swift and the project settings.
     static func pair(_ light:Int,_ dark:Int) -> Color {
         Color(uiColor:UIColor { traits in UIColor(Color(rgb:traits.userInterfaceStyle == .dark ? dark:light)) })
     }
@@ -70,7 +71,7 @@ extension View {
     func glassTile() -> some View {
         self.padding(.horizontal,16).frame(maxWidth:.infinity,minHeight:48).soft(.panel)
     }
-    /// A rounded, borderless button. Always glass inside the app. On the white onboarding pages, glass when tinted.
+    /// A rounded, borderless button. Glass on the night pages; the light color is the fallback for a light appearance.
     func soft(_ light:Color,tint:Color? = nil,radius:CGFloat = 24) -> some View {
         modifier(Soft(light:light,tint:tint,radius:radius))
     }

@@ -39,7 +39,7 @@ struct Home: View {
         .sensoryFeedback(.selection,trigger:tab)
         .buttonStyle(Press())
         .onAppear { focus = store.data.session?.slot ?? p.order.first(where:{!store.done.contains($0)}) ?? 0 }
-        .fullScreenCover(isPresented:$editing) { Setup(editing:true).preferredColorScheme(.light) }
+        .fullScreenCover(isPresented:$editing) { Setup(editing:true) }
         .alert("Reset",isPresented:Binding(get:{store.notice != nil},set:{ if !$0 {store.notice = nil} })) {
             Button("OK") { store.notice = nil }
         } message: { Text(store.notice ?? "") }

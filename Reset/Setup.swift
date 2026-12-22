@@ -154,7 +154,7 @@ struct Setup: View {
                     PlanList(p:Profile())
                     Action(title:"Make my own") { preview = false; go(.meet) }
                 }.padding(.horizontal,24).padding(.bottom,20).multilineTextAlignment(.center)
-            }.presentationDetents([.large]).presentationDragIndicator(.visible).presentationBackground(Color.paper).preferredColorScheme(.light)
+            }.presentationDetents([.large]).presentationDragIndicator(.visible).presentationBackground(Color.paper)
         }
     }
     /// Back, one bar, and a matching space on the right so the bar stays centered.
@@ -292,5 +292,5 @@ struct FlowChips: View {
 }
 
 #Preview("Onboarding") {
-    Setup().environmentObject(Store(defaults:UserDefaults(suiteName:"reset.previews.setup")!)).font(.label(16,.medium))
+    Setup().environmentObject(Store(defaults:UserDefaults(suiteName:"reset.previews.setup")!)).font(.label(16,.medium)).preferredColorScheme(.dark)
 }
