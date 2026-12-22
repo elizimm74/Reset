@@ -67,3 +67,7 @@ For device builds select the same signing team for Reset and TimerWidget. With L
 ## Screen Time
 
 The Reset app target uses Config/Reset.entitlements for Family Controls. Use a provisioning profile with Family Controls on a physical iPhone. From Today or Focus open App blocker, allow individual Screen Time access, select distractions and start blocking. Check that a chosen app is shielded, return to Reset and tap Stop blocking, then confirm access is restored. The selection is stored locally. Blocking is manual and independent of the session timer. The account holder needs Apple’s Family Controls distribution approval before release.
+
+## Onboarding planning
+
+Open [the onboarding map](Design/Onboarding-map.html) in a browser to review all 30 pages, reorder the proposed flow, write notes and mark screens for revision. Notes are saved in that browser. Export the JSON plan to share it or keep a backup. The board is a planning tool and does not modify the SwiftUI flow.

@@ -124,9 +124,9 @@ struct Setup: View {
                 ScrollView(showsIndicators:false) {
                     VStack(spacing:16) {
                         content.environment(\.landscapeScene,landscape)
-                    }.frame(maxWidth:.infinity).padding(.horizontal,19).padding(.bottom,22)
+                    }.frame(maxWidth:560).frame(maxWidth:.infinity).padding(.horizontal,19).padding(.bottom,22)
                         .contentShape(Rectangle()).onTapGesture {typing = false}
-                }.scrollDismissesKeyboard(.interactively)
+                }.scrollBounceBehavior(.basedOnSize).scrollDismissesKeyboard(.interactively)
                 .id(page).transition(.asymmetric(insertion:.opacity.combined(with:.offset(y:direction*12)),removal:.opacity))
                 VStack(spacing:4) {
                     Action(title:button,enabled:ready) {
@@ -142,7 +142,7 @@ struct Setup: View {
                     } else if page == .win && !editing {
                         Button("Use the 15-minute plan"){quickStart()}.frame(minHeight:44)
                     }
-                }.padding(.horizontal,19).padding(.top,10).padding(.bottom,12)
+                }.frame(maxWidth:560).frame(maxWidth:.infinity).padding(.horizontal,19).padding(.top,10).padding(.bottom,12)
             }
         }.multilineTextAlignment(.center).background(Color.paper.ignoresSafeArea()).foregroundStyle(Color.ink)
         .tint(.violet).buttonStyle(Press())
@@ -231,9 +231,10 @@ struct Setup: View {
                 VStack(spacing:3) {
                     Text(title).font(.label(14,.bold))
                     if !subtitle.isEmpty {Text(subtitle).font(.label(14)).foregroundStyle(selected ? Color.paper:Color.ash)}
-                }.multilineTextAlignment(.center).padding(.vertical,8)
+                }.multilineTextAlignment(.center).frame(maxWidth:.infinity).padding(.vertical,8)
                 
-                if selected {Image(systemName:"checkmark.square.fill").foregroundStyle(Color.paper).font(.body).transition(.scale.combined(with:.opacity))}
+                Image(systemName:"checkmark.circle.fill").foregroundStyle(Color.paper).font(.body)
+                    .frame(width:21).opacity(selected ? 1:0).accessibilityHidden(true)
             }.frame(maxWidth:.infinity,minHeight:45).padding(.horizontal,8)
                 .foregroundStyle(selected ? Color.paper:.ink)
                 .background(selected ? landscape.accent:.panel,in:RoundedRectangle(cornerRadius:15))
