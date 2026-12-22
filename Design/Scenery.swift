@@ -207,7 +207,7 @@ final class Painter {
             ridge([254,295,329,403,389,378,367,314,355,309,249],p.close,0.9)
             ridge([261,363,390,418,445,457,409,398,365,321,309],p.trees,forest:15)
         case "Coast":
-            disk(p.sky,d.x+48,d.y-40,d.r*0.855)
+            if showDisc {disk(p.sky,d.x+48,d.y-40,d.r*0.855)}
             birds(at:650,212)
             ridge([236,269,310,344,378,343,299,326,256,242,199],p.mid,0.55)
             ridge([267,334,328,362,390,391,346,307,291,276,245],p.close)
@@ -262,6 +262,13 @@ try draw("BatterySky",1500,1050) { context in
 }
 
 for (index, palette) in scenes.enumerated() {
+    // The fixed mascot row occupies the upper sky on the setup screens.
+    try draw("Setup"+palette.name,1500,1050) { context in
+        solid(context,palette.sky)
+        context.translateBy(x:0,y:118)
+        context.scaleBy(x:1,y:0.70)
+        Painter(context,palette,seed:886 + UInt64(index)*47).paint(showDisc:false)
+    }
     try draw(palette.name,1500,1050) { context in
         Painter(context,palette,seed:886 + UInt64(index)*47).paint()
     }
@@ -272,18 +279,51 @@ func solid(_ ctx:CGContext,_ color:Int) {
     ctx.fill(CGRect(x:0,y:0,width:1000,height:1000))
 }
 try draw("Icon",1024,1024) { ctx in
-    solid(ctx,0x08090b)
-    ctx.saveGState()
-    ctx.addEllipse(in:CGRect(x:130,y:130,width:740,height:740));ctx.clip()
-    solid(ctx,0xffffff)
-    ctx.restoreGState()
-    for (i,offset) in [0.0,147,280].enumerated() {
-        ctx.beginPath()
-        ctx.move(to:point(-5,423+offset))
-        ctx.addCurve(to:point(1010,425+offset),control1:point(465,906+offset),control2:point(604,257+offset))
-        ctx.addLine(to:point(1010,1100));ctx.addLine(to:point(-5,1100));ctx.closePath()
-        ctx.saveGState();ctx.clip()
-        solid(ctx,[0x08090b,0xffffff,0x08090b][i])
+    let ink = 0x201c33
+    func box(_ color:Int,_ x:Double,_ y:Double,_ w:Double,_ h:Double,_ r:Double) {
+        ctx.setFillColor(rgb(color))
+        ctx.addPath(CGPath(roundedRect:CGRect(x:x,y:y,width:w,height:h),cornerWidth:r,cornerHeight:r,transform:nil))
+        ctx.fillPath()
+    }
+    func sparkle(_ x:Double,_ y:Double,_ size:Double) {
+        ctx.saveGState()
+        ctx.translateBy(x:x,y:y)
+        ctx.setFillColor(rgb(0xffffff))
+        ctx.move(to:point(0,-size))
+        for _ in 0..<4 {
+            ctx.addQuadCurve(to:point(size,0),control:point(0,0))
+            ctx.rotate(by:.pi/2)
+        }
+        ctx.fillPath()
         ctx.restoreGState()
     }
+    solid(ctx,0x2e2547)
+    sparkle(800,189,54)
+    sparkle(182,824,37)
+    ctx.translateBy(x:500,y:500)
+    ctx.rotate(by:-0.10)
+    ctx.translateBy(x:-500,y:-500)
+    for x in [291.0,573] {
+        box(ink,x,684,94,135,46)
+        box(0xe9e6fc,x+12,700,70,105,35)
+    }
+    box(ink,760,399,119,192,40)
+    box(0xd0cbe6,770,414,94,162,26)
+    box(ink,109,257,712,506,147)
+    box(0xc5bedf,125,278,680,466,132)
+    box(0xffffff,125,260,680,458,132)
+    box(0x95e8c7,157,292,616,394,103)
+    box(0xffffff,231,322,110,18,9)
+    box(0xffffff,359,322,18,18,9)
+    for x in [342.0,588] {
+        box(ink,x-33,404,66,110,33)
+        box(0xffffff,x-18,420,20,20,10)
+    }
+    for x in [253.0,677] {box(0xff9eac,x-44,528,88,40,20)}
+    ctx.setStrokeColor(rgb(ink))
+    ctx.setLineWidth(24)
+    ctx.setLineCap(.round)
+    ctx.move(to:point(410,506))
+    ctx.addQuadCurve(to:point(520,506),control:point(465,592))
+    ctx.strokePath()
 }

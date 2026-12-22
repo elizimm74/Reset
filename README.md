@@ -4,7 +4,11 @@ Run the Reset scheme in Xcode on an iPhone simulator with iOS 17 or later. For a
 
 ## Setup
 
-Full-width illustrated landscapes anchor the 23 onboarding screens and five main tabs. The welcome and completed day use violet dusk. Today and Focus change with the activity, from a rose sunrise to blue peaks to a mint lake. Plan uses the forest. Journal starts on the coast and changes with the selected mood. Progress uses different scenes for Week, Calendar and Challenge. White primary actions, colored selections and solid silhouettes keep the interface legible. Reduced Motion turns off the twinkling stars and scene transitions.
+The battery greets you on the welcome screen. During the 22 setup steps, its charge shows how far you are through setup. Its expression responds to your current choices, including your goal, time budget, movement, skill and check-in prompt. Changing an answer updates its face immediately. Reduce Motion keeps the expressions while disabling the mascot’s bounce, float and blink.
+
+![Reset battery reactions to onboarding choices](Design/Reactions.png)
+
+[View the welcome screen and two setup steps](Design/Mascot.png)
 
 Design references: [Rift's onboarding sequence](https://screensdesign.com/apps/rift-secret-flights/) and [QUITTR's onboarding walkthrough](https://shotik.app/teardowns/quittr). The adaptation focuses on early value, short questions, a visible personalized result and clear next actions. Conversion performance has not been measured; projections are based on the user's inputs, not promised outcomes.
 
@@ -14,7 +18,7 @@ The detailed route includes a custom obstacle rule, an editable daily split, and
 
 ## Daily use
 
-- **Today** shows the next session, planned minutes completed and a daily progress ring. Tap the ring for Progress, the notebook for Journal or the clock for alarms. Hide done filters completed activities. Tap the illustration for the next timer, or check off an activity directly. The completed-day illustration opens Journal. Challenges & extra tasks opens optional activities.
+- **Today** shows your daily score inside the battery. Each session earns a share based on its planned minutes. Tap the battery for the breakdown, the streak for Progress or the clock for alarms. Hide done filters completed activities. The main button opens your next session or Journal once all three are complete.
 - **Plan** includes the weekly exercises and lets you edit the routine without repeating setup, add tasks for today or tomorrow, and toggle local notifications. Changing an activity or its duration clears that checkmark for today and stops the active timer.
 - **Focus** guides movement through a timed warm-up, rounds and a cooldown. Expand Workout steps to see the full sequence. The timer places the countdown over the current landscape. The scene gains color as your timer advances. Choose 5, 15, 25 minutes or your planned length. Paused sessions preserve their chosen duration across launches. Only one timer runs at once.
 - **Journal** saves titles, moods and notes by date. Turn pages with the arrows or open the books icon to search by title, date or text. Choose a past date to read or edit an entry.
@@ -34,7 +38,7 @@ Reset uses a security-scoped Files URL while the editor is open. The app reads o
 
 The seven-day challenge starts with your first plan and repeats every week. Each day counts when all three sessions are complete. The share sheet sends a static image only if you choose a destination. It includes your goal, daily minutes and completion dots. Friends track their own weeks independently.
 
-Reset does not read Screen Time, block apps or require a subscription or login. The routine rolls over at local midnight. Reminder delivery, sound playback and haptics need device verification. The app prepares audio off the main thread so the controls stay responsive.
+Screen Time blocking is optional. Reset works without a subscription or login. The routine rolls over at local midnight. Reminder delivery, sound playback and haptics need device verification. The app prepares audio off the main thread so the controls stay responsive.
 
 Use Product → Test to run the unit and interface tests. The onboarding test uses isolated local storage. AudioImportTests checks trimming, conversion, persistence, rejection of invalid or silent files, fallback, and safe removal. To include the optional Files integration test on a simulator, place a disposable 36-second audio file called Reset Sunrise.m4a in On My iPhone. Run the tests with the additional Swift compilation condition RESET_AUDIO_FIXTURE. The test uses a dedicated test profile and removes its imported copy.
 
@@ -46,7 +50,7 @@ The app ships one variable typeface, Bricolage Grotesque. ExtraBold sets the lan
 
 ## Artwork
 
-Run `xcrun swift Design/Scenery.swift` in this directory to regenerate the icon and eight 1500 × 1050 landscapes on macOS. The app uses the checked-in artwork directly. Each image has a solid sky and lower edge matched to the screen. Keep the sky values in `Reset/Identity.swift` in sync with the palettes in the generator.
+Run `xcrun swift Design/Scenery.swift` in this directory to regenerate the battery icon, the eight landscapes, their setup variants and the Today sky on macOS. The app uses the checked-in artwork directly. Each image has a solid sky and lower edge matched to the screen. Keep the sky values in `Reset/Identity.swift` in sync with the palettes in the generator.
 
 ## Preview
 

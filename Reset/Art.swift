@@ -16,16 +16,7 @@ let lights: [Color] = hues
 struct Mark: View {
     var size = 30.0
     var body: some View {
-        HStack(spacing:7) {
-            ZStack {
-                Circle().fill(Color.white).frame(width:size*0.89,height:size*0.89)
-                Path { path in
-                    path.move(to:.init(x:0,y:size*0.6))
-                    path.addCurve(to:.init(x:size,y:size*0.53),control1:.init(x:size*0.43,y:size),control2:.init(x:size*0.55,y:size*0.32))
-                }.stroke(Color.night,lineWidth:size*0.115)
-            }.frame(width:size,height:size)
-            Text("Reset").font(.display(size * 0.91)).tracking(-size*0.04)
-        }.foregroundStyle(Color.ink)
+        Text("Reset").font(.display(size)).tracking(-size*0.04).foregroundStyle(Color.ink)
     }
 }
 struct Badge: View {
@@ -83,11 +74,12 @@ struct MountainHeader: View {
     let title: String
     var action: String? = nil
     var framing:LandscapeFrame = .standard
+    var artwork:String? = nil
     @Environment(\.accessibilityReduceMotion) private var still
 
     var body: some View {
         ZStack(alignment:.top) {
-            LandscapeArt(scene:scene,framing:framing)
+            LandscapeArt(scene:scene,framing:framing,artwork:artwork)
                 .padding(.bottom,framing == .compact ? -14:0)
                 .id(scene).transition(.opacity)
                 .animation(still ? nil:.smooth(duration:0.45),value:scene)

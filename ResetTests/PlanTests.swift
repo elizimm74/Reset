@@ -5,6 +5,25 @@ import AVFoundation
 @testable import Reset
 
 final class PlanTests: XCTestCase {
+    func testBatteryFollowsEditedAnswers() {
+        var p = Profile()
+        p.starter = 2
+        XCTAssertEqual(p.expression(at:1),.sleepy)
+        p.starter = 3
+        XCTAssertEqual(p.expression(at:1),.focused)
+        p.move = .yoga
+        XCTAssertEqual(p.expression(at:11),.calm)
+        p.move = .dance
+        XCTAssertEqual(p.expression(at:11),.love)
+        p.barrier = .snooze
+        XCTAssertEqual(p.expression(at:8),.sleepy)
+        p.skill = "Python"
+        XCTAssertEqual(p.expression(at:14),.focused)
+        p.skill = "Guitar"
+        XCTAssertEqual(p.expression(at:14),.love)
+        XCTAssertEqual(p.expression(at:22),.cheering)
+    }
+
     func testPersonalizedShares() {
         for goal in Goal.allCases {
             for minutes in stride(from:15,through:120,by:5) {
@@ -29,6 +48,7 @@ final class PlanTests: XCTestCase {
 
     func testLandscapeResources() throws {
         for scene in Landscape.allCases {
+            XCTAssertNotNil(UIImage(named:"Setup"+scene.rawValue))
             let image = try XCTUnwrap(UIImage(named:scene.rawValue),scene.rawValue)
             XCTAssertEqual(image.size.height/image.size.width,0.70,accuracy:0.001)
         }

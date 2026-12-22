@@ -38,7 +38,7 @@ SCREENS = [
     (21, "Reminders", "BloomSky"),
     (22, "Six months", "Ridge"),
     (23, "Your routine", "Dusk"),
-    (24, "Today", "Dawn"),
+    (24, "Today", "Dusk"),
     (25, "Focus", "Tarn"),
     (27, "My plan", "Grove"),
     (28, "Edit routine", "Grove"),
@@ -50,7 +50,7 @@ SCREENS = [
     (30, "Day complete", "Dusk"),
 ]
 SCENES = [
-    ("Dawn", "Sunrise", "#ffacce", 24),
+    ("Dawn", "Sunrise", "#ffacce", 2),
     ("Tarn", "Lake", "#54ffb3", 25),
     ("Grove", "Forest", "#c2f69a", 27),
     ("Coast", "Coast", "#aabdff", 33),
@@ -68,6 +68,7 @@ def uri(path, kind="image/png"):
 def render(destination, folder):
     manifest = json.loads((folder / "manifest.json").read_text())
     photos = {}
+    reactions = {"Sleepy":40, "Determined":41, "Relaxed":42}
     for test in manifest:
         if not any(name in test["testIdentifier"] for name in ("testCompleteReset","testImportFromFiles","testNotebookAndGuidance")):
             continue
@@ -75,6 +76,9 @@ def render(destination, folder):
             match = re.match(r"^(\d\d)-", shot["suggestedHumanReadableName"])
             if shot["suggestedHumanReadableName"].startswith("Guide_"):
                 photos[39] = folder / shot["exportedFileName"]
+            variant = reactions.get(shot["suggestedHumanReadableName"].split("_")[0])
+            if variant is not None:
+                photos[variant] = folder / shot["exportedFileName"]
             if match:
                 photos[int(match[1])] = folder / shot["exportedFileName"]
     screens = SCREENS.copy()
@@ -84,6 +88,10 @@ def render(destination, folder):
         index = next(i for i, screen in enumerate(screens) if screen[0] == 28)
         screens[index:index] = [(34, "Alarm settings", "Dawn"), (37, "Trim your sound", "Tarn"),
                                 (38, "My sounds", "Dawn")]
+    for key, after, label, art in [(40,2,"My energy","Dawn"), (41,40,"My focus","Dawn"), (42,12,"Yoga","Tarn")]:
+        if key in photos and any(row[0] == after for row in screens):
+            index = next(i for i, row in enumerate(screens) if row[0] == after)
+            screens.insert(index + 1, (key,label,art))
     missing = [name for key, name, _ in screens if key not in photos]
     if missing:
         raise ValueError("Incomplete capture. Missing " + ", ".join(missing))
@@ -104,6 +112,7 @@ def render(destination, folder):
              for name in ("Drift", "Bloom", "Orbit", "Ripple", "Pulse", "Glass")}
     font = APP / "Fonts" / "bricolagegrotesque.ttf"
     tokens = {
+        "APPICON": uri(APP / "Assets.xcassets/AppIcon.appiconset/Icon.png"),
         "TYPEFACE": uri(font, "font/ttf"),
         "LICENSE": font.with_name("bricolagegrotesque-OFL.txt").read_text(),
         "OPTIONS": "".join(options),
@@ -132,7 +141,7 @@ main{min-height:100svh;padding:24px;display:flex;align-items:center;justify-cont
 aside{width:326px;text-align:center}
 .brand,h1{font-weight:800;font-variation-settings:'opsz' 96;letter-spacing:-.035em}
 .brand{display:flex;align-items:center;justify-content:center;gap:7px;font-size:24px}
-.brand svg{width:26px}
+.brand img{width:36px;border-radius:9px}
 h1{font-size:clamp(34px,4vw,44px);line-height:1.1;margin:20px 0 10px;text-wrap:balance}
 small{display:block;color:var(--accent);font-size:12px;font-weight:700;letter-spacing:.12em;text-transform:uppercase}
 p{font-size:15px;color:var(--muted);margin:0 auto 21px;max-width:275px;line-height:1.45}
@@ -206,7 +215,7 @@ img:not([hidden]){height:min(calc(100svh - 48px),915px);display:block;pointer-ev
 </noscript>
 <main>
 <aside>
- <div class="brand"><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="14" fill="white"/><path d="M0 19 Q9 25 17 19 T33 17" fill="none" stroke="#08090d" stroke-width="3.8"/></svg>Reset</div>
+ <div class="brand"><img alt="" src="@@APPICON@@">Reset</div>
  <h1 aria-live="polite"></h1>
  <p>Swipe through the iPhone screens or choose a landscape to explore.</p>
  <small>Jump to a scene</small>
@@ -238,7 +247,7 @@ img:not([hidden]){height:min(calc(100svh - 48px),915px);display:block;pointer-ev
 <script>
 const q = selector => document.querySelector(selector)
 const select = q('select'), prev = q('#prev'), next = q('#next')
-const imgs = [...document.images], opts = [...select.options], swatches = [...q('#scenes').children]
+const imgs = [...document.querySelectorAll('img[data-scene]')], opts = [...select.options], swatches = [...q('#scenes').children]
 const jump = [...q('.links').children], sounds = q('#sounds'), clips = @@CLIPS@@
 let current = -1, start, playing
 function stopSound(){

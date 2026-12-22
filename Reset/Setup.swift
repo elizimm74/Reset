@@ -143,23 +143,33 @@ struct Setup: View {
         }
     }
     var header:some View {
-        HStack(spacing:12) {
+        HStack(spacing:0) {
             Button {go(step-1)} label: {
-                Image(systemName:"arrow.left").font(.system(size:13,weight:.semibold)).frame(width:44,height:44)
+                Image(systemName:"arrow.left").font(.system(size:16,weight:.semibold)).frame(width:44,height:44)
             }.accessibilityLabel("Back")
-            HStack(spacing:5) {
-                ForEach(0..<4) {i in
-                    let bounds = [0,3,7,16,22]
-                    GeometryReader {g in
-                        Capsule().fill(Color.white.opacity(0.22))
-                        Capsule().fill(Color.white).frame(width:g.size.width*min(1,max(0,Double(step-bounds[i])/Double(bounds[i+1]-bounds[i]))))
-                    }
-                }
-            }.frame(height:4)
-            Text("\(step) / 22").small(13).foregroundStyle(Color.ash).monospacedDigit()
-            if editing { Button {dismiss()} label:{Image(systemName:"xmark").frame(width:44,height:44)}.accessibilityLabel("Cancel") }
-        }.padding(.horizontal,12).padding(.vertical,2)
+            Spacer()
+            Text("\(step) / 22").small(13).foregroundStyle(Color.ink).monospacedDigit()
+                .accessibilityLabel("Step \(step) of 22")
+            if editing {
+                Button {dismiss()} label:{Image(systemName:"xmark").frame(width:44,height:44)}.accessibilityLabel("Cancel")
+            }
+        }.padding(.leading,10).padding(.trailing,editing ? 8:20)
+        .frame(height:72)
+        .overlay {
+            DailyBattery(expression:reaction,progress:CGFloat(step)/22,scale:0.53)
+                .allowsHitTesting(false)
+        }
     }
+
+    private var reaction:BatteryExpression {
+        switch step {
+        case 2: return end == nil ? .wink : .focused
+        case 3:
+            return store.tasks(for:store.id).contains { $0.title == starter.task && $0.done } ? .cheering:.smile
+        default: return p.expression(at:step)
+        }
+    }
+
     var welcome:some View {
         GeometryReader {g in
             let small = g.size.height < 710
@@ -185,7 +195,7 @@ struct Setup: View {
     }
     func heading(_ title:String,_ note:String = "") -> some View {
         VStack(spacing:8) {
-            MountainHeader(scene:landscape,caption:chapter,title:title,framing:compactScene ? .compact:.standard)
+            MountainHeader(scene:landscape,caption:chapter,title:title,framing:compactScene ? .compact:.standard,artwork:"Setup"+landscape.rawValue)
                 .padding(.horizontal,-19)
             if !note.isEmpty {
                 Text(note).font(.label(15)).foregroundStyle(Color.ash)
@@ -256,6 +266,102 @@ struct FlowChips: View {
                         .background(on ? scene.accent:Color.panel,in:Capsule())
                 }.accessibilityAddTraits(on ? .isSelected:[])
             }
+        }
+    }
+}
+
+// Derive the face from the draft so back navigation and resumed setup
+// always show the response to the current answer.
+extension Profile {
+    func expression(at step:Int) -> BatteryExpression {
+        switch step {
+        case 1:
+            guard let starter else {return .curious}
+            let faces:[BatteryExpression] = [.surprised,.wink,.sleepy,.focused,.calm,.curious,.starry,.smile]
+            return faces.indices.contains(starter) ? faces[starter]:.smile
+        case 4,7:
+            switch goal {
+            case .business,.career: return .starry
+            case .work,.study: return .focused
+            case .creative: return .love
+            case .skill: return .curious
+            case .body,.energy: return .cheering
+            case .routine: return .calm
+            }
+        case 5:
+            guard let screenMinutes else {return .curious}
+            return screenMinutes < 60 ? .calm : screenMinutes < 180 ? .smile : screenMinutes < 360 ? .surprised:.sleepy
+        case 6,17:
+            switch step == 6 ? redirect ?? 30 : minutes {
+            case ..<30: return .wink
+            case 30..<45: return .smile
+            case 45..<60: return .focused
+            case 60..<90: return .cheering
+            default: return .starry
+            }
+        case 8:
+            switch barrier {
+            case .snooze,.tired: return .sleepy
+            case .overwhelm: return .calm
+            case .interruptions: return .surprised
+            case .perfection: return .curious
+            case .phone: return .focused
+            case .bored: return .wink
+            case .plans: return .smile
+            }
+        case 9: return (rule ?? "").clean.isEmpty ? .focused:.wink
+        case 10:
+            if customSoundID != nil {return .love}
+            switch tone {
+            case .drift,.ripple: return .calm
+            case .pulse: return .focused
+            case .bloom: return .love
+            case .glass: return .surprised
+            case .orbit: return .starry
+            case nil: return times[0] < 360 ? .sleepy : .smile
+            }
+        case 11:
+            switch move {
+            case .yoga,.stretch: return .calm
+            case .dance: return .love
+            case .lift,.sport: return .focused
+            case .run,.cycle: return .cheering
+            case .swim: return .starry
+            case .walk,.own: return .wink
+            }
+        case 12: return focus.clean.isEmpty ? .curious:.focused
+        case 13: return (nextAction ?? "").clean.isEmpty ? .curious:.cheering
+        case 14:
+            guard !skill.clean.isEmpty else {return .curious}
+            switch skills.first(where:{$0.name == skill})?.group {
+            case "Tech": return .focused
+            case "Music": return .love
+            case "Creative": return .starry
+            case "Life": return .calm
+            default: return .wink
+            }
+        case 15:
+            if !(milestone ?? "").clean.isEmpty {return .starry}
+            switch level {
+            case "Just starting": return .wink
+            case "Some experience": return .focused
+            case "Already practicing": return .cheering
+            default: return .curious
+            }
+        case 16: return .starry
+        case 18: return valid ? .smile:.curious
+        case 19:
+            switch checkIn {
+            case "What am I grateful for?": return .love
+            case "What gave me energy?","What went well?": return .cheering
+            case "What felt difficult?","What can I simplify?": return .calm
+            case "What will I do tomorrow?": return .focused
+            default: return .curious
+            }
+        case 20: return .wink
+        case 21: return .starry
+        case 22: return .cheering
+        default: return .smile
         }
     }
 }
