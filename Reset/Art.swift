@@ -98,7 +98,7 @@ struct Action: View {
                 Text(title).font(.label(16,.bold))
                 if !icon.isEmpty { Image(systemName:icon).icon(14,.semibold) }
             }.padding(.vertical,8).frame(maxWidth:.infinity,minHeight:52).foregroundStyle(Color.white)
-                .soft(.violet,tint:.violet,radius:26)
+                .resetGlass(26,tint:Color(rgb:0x6546c9),strength:1)
         }.accessibilityLabel(title).buttonStyle(Press()).opacity(enabled ? 1:0.35).disabled(!enabled)
     }
 }
