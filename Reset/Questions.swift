@@ -18,7 +18,7 @@ extension Setup {
                             draft.rule.wrappedValue = nil
                         }
                     } label:{
-                        let accent = [Color.blueInk,.violet,Landscape.dawn.accent,.leaf][i%4]
+                        let accent = Color.ink
                         VStack(spacing:6) {
                             Image(systemName:item.icon).font(.system(size:21,weight:.medium))
                                 .foregroundStyle(on ? Color.night:accent)
@@ -55,7 +55,7 @@ extension Setup {
         case 5:
             let mins = p.screenMinutes ?? 120
             heading("How much of your day goes to scrolling?","Use your best estimate. You can check Screen Time in Settings.")
-            Dial(value:Double(mins)/600,title:"\(mins/60)h \(mins%60)m",caption:"per day").frame(maxWidth:.infinity).padding(.top,16)
+            TimeReading(value:Double(mins)/600,title:"\(mins/60)h \(mins%60)m",caption:"per day").frame(maxWidth:.infinity).padding(.top,16)
             Slider(value:Binding(get:{Double(p.screenMinutes ?? 120)},set:{ n in
                 draft.screenMinutes.wrappedValue = Int(n)
                 if n>0 && (p.redirect ?? 30)>Int(n) {draft.redirect.wrappedValue = Int(n)}
@@ -277,9 +277,7 @@ struct SkillGrid:View {
 struct Skill {
     let name,icon,group:String
     let lessons:[String]
-    var color:Color {
-        switch group {case "Creative":.violet;case "Tech":.blueInk;case "Music":.pink;case "Career":.white;default:.leaf}
-    }
+    var color:Color { .ash }
     init(_ name:String,_ icon:String,_ group:String,_ lessons:[String] = []) {
         self.name=name;self.icon=icon;self.group=group;self.lessons=lessons
     }

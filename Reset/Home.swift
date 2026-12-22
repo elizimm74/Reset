@@ -21,7 +21,7 @@ struct SessionView: View {
             let elapsed = total > 0 ? min(1,max(0,1-left/total)):1
             ScrollView(showsIndicators:false) {
                 VStack(spacing:12) {
-                    SessionDial(slot:i,title:p.titles[i],left:left,elapsed:elapsed,share:p.shares[i],completed:store.done.contains(i))
+                    SessionHeader(slot:i,title:p.titles[i],left:left,elapsed:elapsed,share:p.shares[i],completed:store.done.contains(i))
                         .padding(.horizontal,-18)
                     if active == nil { SceneSelector(label:"Activity",options:["Move","Work","Practice"],scene:scene,selection:$selection) }
                     if active == nil && !store.done.contains(i) {
@@ -29,8 +29,8 @@ struct SessionView: View {
                             ForEach(Array(Set([5,15,25,p.lengths[i]])).sorted(),id:\.self){n in
                                 Button {withAnimation(.bouncy){minutes = n}} label:{
                                     Text(n == p.lengths[i] ? "Plan · \(n)m":"\(n)m").font(.label(12,.semibold))
-                                        .frame(maxWidth:.infinity,minHeight:44).foregroundStyle(minutes == n ? Color.night:.ink)
-                                        .background(minutes == n ? scene.accent:.panel,in:Capsule())
+                                        .frame(maxWidth:.infinity,minHeight:44).foregroundStyle(minutes == n ? Color.ink:.ash)
+                                        .overlay(alignment:.bottom){if minutes == n {Capsule().fill(Color.ink).frame(width:18,height:2)}}
                                 }.buttonStyle(Press()).accessibilityLabel("Timer \(n) minutes")
                                     .accessibilityAddTraits(minutes == n ? .isSelected:[])
                             }
@@ -50,7 +50,7 @@ struct SessionView: View {
                         Text(store.done.contains(i) ? "Undo completion":"Mark complete")
                             .font(.label(14,.semibold)).lineLimit(1).minimumScaleFactor(0.75)
                             .frame(maxWidth:.infinity,minHeight:46).contentShape(Rectangle())
-                    }.foregroundStyle(Color.leaf).resetGlass()
+                    }.foregroundStyle(Color.ink)
                     }
                     if i == 0 { MovementGuide(move:p.move,total:total,left:left) }
                     if minutes != p.lengths[i] && !store.done.contains(i) {
@@ -139,7 +139,7 @@ struct MovementGuide:View {
     }
 }
 
-private struct SessionDial:View {
+private struct SessionHeader:View {
     let slot:Int
     let title:String
     let left:Double
@@ -148,34 +148,20 @@ private struct SessionDial:View {
     let completed:Bool
     @Environment(\.accessibilityReduceMotion) var still
     var scene:Landscape {.forSession(slot)}
-    var colors:[Int] {
-        switch slot {
-        case 0: [0xea91b4,0xb86392,0x793e72,0x49284b,0x261b30,0x0d0e13]
-        case 1: [0x83cdf1,0x4698ce,0x2c649f,0x253e62,0x18263d,0x0d0e13]
-        default: [0x75dec6,0x35a898,0x227579,0x204552,0x172735,0x0d0e13]
-        }
-    }
     var body:some View {
-        ZStack {
-            Valley(sky:scene.sky,ridges:colors)
-            VStack(spacing:10) {
-                ZStack {
-                    Circle().fill(Color.night.opacity(0.86))
-                    Circle().stroke(scene.accent.opacity(0.25),lineWidth:4)
-                    Circle().trim(from:0,to:max(0,1-elapsed))
-                        .stroke(scene.accent,style:StrokeStyle(lineWidth:4,lineCap:.round))
-                        .rotationEffect(.degrees(-90))
-                    Circle().inset(by:11).stroke(scene.accent.opacity(0.6),style:StrokeStyle(lineWidth:6,dash:[1.4,5.6]))
-                    VStack(spacing:2) {
-                        Image(systemName:completed ? "checkmark":icons[slot]).foregroundStyle(scene.accent)
-                        Text(duration(left)).font(.display(40)).tracking(-1.5)
-                            .lineLimit(1).minimumScaleFactor(0.65).monospacedDigit()
-                            .contentTransition(.numericText(countsDown:true)).animation(still ? nil:.snappy,value:Int(left))
-                        Text(completed ? "COMPLETE":left == 0 ? "TIME’S UP":"+\(share)% TODAY").small(11).tracking(0.8).foregroundStyle(scene.accent)
-                    }.padding(.horizontal,16)
-                }.frame(width:158,height:158)
-                Text(title).font(.display(24)).tracking(-0.6).lineLimit(2).padding(.horizontal,20)
-            }.padding(.top,12).padding(.bottom,6)
-        }.allowsHitTesting(false)
+        LandscapeArt(scene:scene,framing:.featured)
+            .overlay(alignment:.bottom) {
+                VStack(spacing:2) {
+                    Text(completed ? "COMPLETE":left == 0 ? "TIME’S UP":"\(share)% OF TODAY").small(11).tracking(1.3)
+                    Text(duration(left)).font(.display(53)).tracking(-1.5)
+                        .lineLimit(1).minimumScaleFactor(0.65).monospacedDigit()
+                        .contentTransition(.numericText(countsDown:true)).animation(still ? nil:.snappy,value:Int(left))
+                    if elapsed > 0 {
+                        ProgressView(value:elapsed).tint(.white).frame(width:130)
+                            .accessibilityLabel("Session progress")
+                    }
+                }.foregroundStyle(.white).padding(.bottom,6)
+            }.allowsHitTesting(false)
+        Text(title).font(.display(21)).tracking(-0.4).lineLimit(2).padding(.horizontal,20)
     }
 }

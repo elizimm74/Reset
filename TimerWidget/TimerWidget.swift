@@ -22,7 +22,7 @@ struct TimerPanel: View {
         HStack(spacing:16) {
             VStack(alignment:.leading,spacing:5) {
                 Label(context.isStale ? "Time’s up" : state.end == nil ? "Reset · Paused" : "Reset · Focus",systemImage:"timer")
-                    .font(.caption.bold()).foregroundStyle(.mint)
+                    .font(.caption.bold()).foregroundStyle(.white)
                 Text(state.title).font(.headline).lineLimit(1)
             }
             Spacer(minLength:0)
@@ -30,7 +30,7 @@ struct TimerPanel: View {
             if !context.isStale {
                 Button(intent:ToggleResetTimer(context.attributes.token,resume:state.end == nil)) {
                     Image(systemName:state.end == nil ? "play.fill":"pause.fill").frame(width:32,height:32)
-                }.buttonStyle(.borderedProminent).buttonBorderShape(.circle).tint(.mint).foregroundStyle(.black)
+                }.buttonStyle(.borderedProminent).buttonBorderShape(.circle).tint(.white).foregroundStyle(.black)
                   .accessibilityLabel(state.end == nil ? "Resume":"Pause")
             }
         }.foregroundStyle(.white).padding(14)
@@ -45,10 +45,10 @@ struct TimerPanel: View {
             DynamicIsland {
                 DynamicIslandExpandedRegion(.center) {TimerPanel(context:context)}
             } compactLeading: {
-                Image(systemName:context.state.end == nil ? "pause.fill":"timer").foregroundStyle(.mint)
+                Image(systemName:context.state.end == nil ? "pause.fill":"timer").foregroundStyle(.white)
             } compactTrailing: {
                 ClockLabel(state:context.state).frame(width:60)
-            } minimal: {Image(systemName:"timer").foregroundStyle(.mint)}
+            } minimal: {Image(systemName:"timer").foregroundStyle(.white)}
             .widgetURL(link)
         }
     }

@@ -2,16 +2,16 @@ import SwiftUI
 
 extension Color {
     static let ink = Color(red:0.96,green:0.96,blue:0.98)
-    static let night = Color(red:13/255,green:14/255,blue:19/255)
-    static let leaf = Color(red:0.33,green:1,blue:0.70)
-    static let mintWash = Color(red:0.07,green:0.16,blue:0.11)
-    static let blueInk = Color(red:0.30,green:0.84,blue:1)
-    static let violet = Color(red:0.805,green:0.69,blue:1)
-    static let ash = Color(red:0.75,green:0.77,blue:0.82)
-    static let panel = Color(red:0.105,green:0.106,blue:0.15)
-    static let line = Color(red:0.19,green:0.20,blue:0.24)
+    static let night = Color(rgb:0x0d0e13)
+    static let leaf = Color(rgb:0xd0dfd9)
+    static let mintWash = Color(rgb:0x1c2020)
+    static let blueInk = Color(rgb:0xc1cbd9)
+    static let violet = Color(rgb:0xcecadf)
+    static let ash = Color(rgb:0xadaeb8)
+    static let panel = Color(rgb:0x191a20)
+    static let line = Color(rgb:0x303138)
 }
-let hues: [Color] = [Color(rgb:0xffa9cf),.blueInk,.violet]
+let hues: [Color] = [.ink,.blueInk,.violet]
 let lights: [Color] = hues
 struct Mark: View {
     var size = 30.0
@@ -96,7 +96,7 @@ struct MountainHeader: View {
                 VStack(spacing:6) {
                     Text(caption.uppercased()).small(12).tracking(1.4)
                         .foregroundStyle(scene.accent).fixedSize(horizontal:false,vertical:true)
-                        .padding(.horizontal,10).padding(.vertical,3).background(Color.night,in:Capsule())
+                        .padding(.vertical,3).shadow(color:.black.opacity(0.6),radius:3)
                     HStack(spacing:12) {
                         Text(title).font(.display(framing == .compact ? 25:framing == .featured ? 30:28)).tracking(-0.7)
                             .fixedSize(horizontal:false,vertical:true)
@@ -129,12 +129,12 @@ struct SceneSelector: View {
                 Button { selection = i } label: {
                     Text(options[i]).font(.label(14,.bold))
                         .multilineTextAlignment(.center)
-                        .foregroundStyle(selected ? Color.night:Color.ash)
+                        .foregroundStyle(selected ? Color.ink:Color.ash)
                         .padding(.horizontal,5).padding(.vertical,7)
                         .frame(maxWidth:.infinity,minHeight:44)
                         .background {
                             if selected {
-                                Capsule().fill(scene.accent)
+                                Capsule().fill(Color(rgb:0x33343c))
                                     .padding(4).matchedGeometryEffect(id:"current",in:slide)
                             }
                         }
@@ -142,7 +142,7 @@ struct SceneSelector: View {
                     .accessibilityLabel(options[i]).accessibilityAddTraits(selected ? .isSelected:[])
             }
         }
-        .resetGlass(30)
+        .background(Color.panel,in:Capsule())
         .animation(still ? nil:.snappy(duration:0.28),value:selection)
         .accessibilityElement(children:.contain).accessibilityLabel(label)
         .sensoryFeedback(.selection,trigger:selection)

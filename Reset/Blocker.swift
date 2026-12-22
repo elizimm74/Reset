@@ -10,7 +10,7 @@ struct BlockerButton: View {
         Button { showing = true } label: {
             Label(enabled && auth.authorizationStatus == .approved ? "Blocking on" : "App blocker",
                   systemImage:enabled && auth.authorizationStatus == .approved ? "lock.shield.fill":"shield")
-                .font(.label(14,.bold)).padding(.horizontal,16).frame(minHeight:44).resetGlass()
+                .font(.label(14,.bold)).padding(.horizontal,12).frame(minHeight:44)
         }.accessibilityIdentifier("appBlocker")
         .sheet(isPresented:$showing) { BlockerPanel() }
     }

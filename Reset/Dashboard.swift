@@ -50,60 +50,61 @@ struct Home: View {
         let scene = Landscape.dusk
         return ScrollView(showsIndicators:false) {
             VStack(spacing:14) {
-                ZStack(alignment:.top) {
-                    Valley()
-                    VStack(spacing:9) {
-                        HStack {
-                            Mark(size:25)
+                LandscapeArt(scene:scene,framing:.panorama)
+                    .overlay(alignment:.top) {
+                        HStack(spacing:6) {
+                            Mark(size:23)
                             Spacer()
                             Button {tab = 4} label:{
-                                Label("\(store.streak)",systemImage:"flame.fill").small(15).foregroundStyle(Color(rgb:0xffc3df))
-                                    .padding(.horizontal,14).frame(height:40).resetGlass()
+                                Label("\(store.streak)",systemImage:"flame").small(15).frame(minWidth:44,minHeight:44)
                             }.accessibilityLabel("\(store.streak) day streak, view progress")
                             Button {showAlarm = true} label:{
-                                Image(systemName:p.wakeAlarm == true ? "alarm.fill":"alarm").frame(width:42,height:42).resetGlass()
+                                Image(systemName:p.wakeAlarm == true ? "alarm.fill":"alarm").frame(width:44,height:44)
                             }.accessibilityLabel("Edit alarm and sounds").sheet(isPresented:$showAlarm){AlarmSettings(profile:p)}
-                        }.padding(.horizontal,20)
-                        Button {scoreDetails = true} label:{ScoreMoon(profile:p,done:store.done)}
-                            .accessibilityHint("How your daily score works")
-                            .sheet(isPresented:$scoreDetails){ScoreBreakdown(profile:p,done:store.done)}
-                        Button {
-                            if let next {focus = next;tab = 2} else {tab = 3}
-                        } label:{
-                            HStack(spacing:10) {
-                                Image(systemName:next == nil ? "pencil" : store.data.session == nil ? "play.fill":"timer")
-                                Text(next == nil ? "Day complete. Write a note" : store.data.session == nil ? "Start \(p.lengths[next ?? 0]) min · \(labels[next ?? 0])" : "Return to timer")
-                                    .font(.label(15,.bold)).lineLimit(1).minimumScaleFactor(0.8)
-                            }.padding(.horizontal,21).frame(minHeight:46).foregroundStyle(Color.night).background(.white,in:Capsule())
-                        }.accessibilityIdentifier("upNext").padding(.top,7)
+                        }.padding(.leading,22).padding(.trailing,12)
                     }
-                }.padding(.horizontal,-18)
+                    .overlay(alignment:.bottom) {
+                        let score = store.done.reduce(0){$0+p.shares[$1]}
+                        Button {scoreDetails = true} label:{
+                            VStack(spacing:0) {
+                                Text("DAY \(store.day)").small(13).tracking(1.8)
+                                Text("\(score)%").font(.display(58)).tracking(-2)
+                                    .contentTransition(.numericText()).lineLimit(1).minimumScaleFactor(0.7)
+                            }.foregroundStyle(.white).padding(.horizontal,20)
+                        }.accessibilityLabel("Daily reset, \(score) percent")
+                        .accessibilityHint("How your daily score works")
+                        .sheet(isPresented:$scoreDetails){ScoreBreakdown(profile:p,done:store.done)}
+                        .padding(.bottom,6)
+                    }.padding(.horizontal,-18)
+                Button {
+                    if let next {focus = next;tab = 2} else {tab = 3}
+                } label:{
+                    HStack(spacing:9) {
+                        Image(systemName:next == nil ? "pencil" : store.data.session == nil ? "play.fill":"timer").font(.system(size:12,weight:.bold))
+                        Text(next == nil ? "Day complete. Write a note" : store.data.session == nil ? "Start \(labels[next ?? 0])" : "Return to timer")
+                            .font(.label(15,.bold)).lineLimit(1).minimumScaleFactor(0.8)
+                    }.padding(.horizontal,22).frame(minHeight:44).foregroundStyle(Color.night).background(.white,in:Capsule())
+                }.accessibilityIdentifier("upNext")
                 HStack {
-                    VStack(alignment:.leading,spacing:2) {
-                        Text(store.today.formatted(.dateTime.weekday(.wide).month(.abbreviated).day()).uppercased()).small(11).tracking(1.2).foregroundStyle(Color.violet)
-                        Text("Today’s plan").font(.display(27)).tracking(-0.6)
-                    }
+                    Text(store.today.formatted(.dateTime.weekday(.wide).month(.abbreviated).day())).font(.display(20))
                     Spacer()
-                    Button {pendingOnly.toggle()} label:{
-                        Label(pendingOnly ? "Show all":"\(store.done.count) of 3",systemImage:pendingOnly ? "eye":"checkmark.circle")
-                            .small(13).foregroundStyle(Color.ash).frame(minHeight:44)
-                    }.accessibilityLabel(pendingOnly ? "Show all":"Hide done")
-                }
-                VStack(spacing:9) {
+                    Button(pendingOnly ? "Show all":"Hide done"){pendingOnly.toggle()}.small(13).foregroundStyle(Color.ash).frame(minHeight:44)
+                }.padding(.top,6)
+                VStack(spacing:0) {
                     ForEach(p.order.filter{ !pendingOnly || !store.done.contains($0) },id:\.self){i in
                         sessionRow(i)
                     }
                     if pendingOnly && store.done.count == 3 {
                         Button("All done · Show all"){pendingOnly = false}.frame(minHeight:44)
                     }
-                }
-                HStack(spacing:8) {
+                }.padding(.vertical,3).background(Color.panel,in:RoundedRectangle(cornerRadius:20))
+                HStack {
                     BlockerButton()
-                    Button {tab = 3} label:{Image(systemName:"book.pages").frame(width:44,height:44).resetGlass()}.accessibilityLabel("Open notebook")
+                    Spacer()
                     Button {extras = true} label:{
-                        Label("Challenges",systemImage:"trophy").small(14).frame(maxWidth:.infinity,minHeight:44).resetGlass()
+                        Label("Challenges",systemImage:"plus").small(14).frame(minHeight:44).padding(.horizontal,12)
                     }.accessibilityLabel("Challenges & extra tasks")
-                }
+                }.foregroundStyle(Color.ash)
                 .sheet(isPresented:$extras){
                     NavigationStack {
                         ScrollView {
@@ -122,15 +123,14 @@ struct Home: View {
     }
     private func sessionRow(_ i:Int)->some View {
         let done = store.done.contains(i)
-        let tint = hues[i]
+        let tint = done ? Color.ash:Color.ink
         return HStack(spacing:4) {
             Button {focus = i;tab = 2} label:{
                 HStack(spacing:13) {
-                    Image(systemName:icons[i]).font(.system(size:20,weight:.semibold))
-                        .foregroundStyle(Color.night).frame(width:43,height:43)
-                        .background(tint,in:RoundedRectangle(cornerRadius:15))
+                    Image(systemName:["sunrise","scope","bolt"][i]).font(.system(size:18,weight:.medium))
+                        .foregroundStyle(Color.ash).frame(width:27)
                     VStack(alignment:.leading,spacing:4) {
-                        Text(p.titles[i]).font(.label(17,.bold)).strikethrough(done).lineLimit(2)
+                        Text(p.titles[i]).font(.label(16,.semibold)).foregroundStyle(tint).strikethrough(done).lineLimit(2)
                         if let s = store.data.session, s.slot == i {
                             TimelineView(.periodic(from:.now,by:1)){tick in
                                 Text(s.left(tick.date) == 0 ? "Time’s up" : "\(s.started == nil ? "Paused":"In progress") · \(duration(s.left(tick.date)))").small(13).foregroundStyle(tint)
@@ -140,16 +140,15 @@ struct Home: View {
                         }
                     }.multilineTextAlignment(.leading)
                     Spacer(minLength:0)
-                    Text("+\(p.shares[i])%").small(13).foregroundStyle(tint)
+                    Text("\(p.shares[i])%").font(.label(13)).foregroundStyle(Color.ash)
                 }.frame(minHeight:64).contentShape(Rectangle())
             }.accessibilityIdentifier("session\(i)")
             Button {withAnimation(.snappy){store.toggle(i)}} label:{
                 Image(systemName:done ? "checkmark.circle.fill":"circle")
                     .contentTransition(.symbolEffect(.replace)).symbolEffect(.bounce,value:done)
-                    .font(.system(size:25)).foregroundStyle(done ? tint:Color.ash.opacity(0.65)).frame(width:44,height:56)
+                    .font(.system(size:21)).foregroundStyle(done ? Color.ink:Color.ash.opacity(0.55)).frame(width:44,height:56)
             }.accessibilityLabel(done ? "Undo \(labels[i])":"Complete \(labels[i])")
-        }.padding(.leading,13).padding(.trailing,4).padding(.vertical,5)
-            .background(done ? tint.opacity(0.12):Color.panel,in:RoundedRectangle(cornerRadius:22))
+        }.padding(.leading,13).padding(.trailing,4).padding(.vertical,2)
     }
 }
 

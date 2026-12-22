@@ -105,7 +105,7 @@ struct Setup: View {
         VStack(spacing:0) {
             if step == 0 { welcome }
             else {
-                header.background(landscape.sky.ignoresSafeArea(edges:.top))
+                header.background(landscape.sky.saturation(0.46).ignoresSafeArea(edges:.top))
                 ScrollView(showsIndicators:false) {
                     VStack(spacing:13) {
                         content.environment(\.landscapeScene,landscape)
@@ -167,7 +167,7 @@ struct Setup: View {
                 VStack(spacing:0) {
                     WelcomePoster(compact:small)
                     Color.clear.frame(height:24)
-                    Text("Build a day around three goals.\nFinish all three to reach 100%.")
+                    Text("Make room for the things\nyou keep putting off.")
                         .font(.label(small ? 16:18)).lineSpacing(2).foregroundStyle(Color.ash)
                     Color.clear.frame(height:24)
                     VStack(spacing:6) {

@@ -92,27 +92,16 @@ extension Profile {
         }
     }
 }
-struct Dial:View {
-    var value:Double
-    var title:String
-    var caption:String
-    var color:Color = .white
+struct TimeReading:View {
+    let value:Double
+    let title:String
+    let caption:String
     var body:some View {
-        ZStack {
-            Canvas {ctx,s in
-                ctx.translateBy(x:s.width/2,y:s.height/2)
-                for i in 0..<90 {
-                    let major = i%5==0
-                    let rect = CGRect(x:-1.6,y:-s.height/2,width:3.2,height:major ? 27:15)
-                    ctx.fill(Path(roundedRect:rect,cornerRadius:1.6),with:.color(Double(i)<90*value ? color:.line))
-                    ctx.rotate(by:.degrees(4))
-                }
-            }
-            VStack(spacing:3) {
-                Text(title).headline(48).minimumScaleFactor(0.5).lineLimit(1).monospacedDigit().contentTransition(.numericText())
-                Text(caption).small(15).foregroundStyle(Color.ash)
-            }.padding(37)
-        }.aspectRatio(1,contentMode:.fit).frame(maxWidth:218)
+        VStack(spacing:8) {
+            Text(title).font(.display(48)).minimumScaleFactor(0.6).lineLimit(1).monospacedDigit().contentTransition(.numericText())
+            Text(caption).small(15).foregroundStyle(Color.ash)
+            ProgressView(value:min(1,max(0,value))).tint(.white).frame(maxWidth:160).padding(.top,12)
+        }.padding(.vertical,18)
     }
 }
 struct MiniSession:View {
@@ -122,7 +111,7 @@ struct MiniSession:View {
         TimelineView(.periodic(from:.now,by:1)){ctx in
             let remaining = max(0,end?.timeIntervalSince(ctx.date) ?? 60)
             VStack(spacing:18) {
-                Dial(value:remaining/60,title:duration(remaining),caption:remaining<=0 ? "Time’s up": end == nil ? "One minute":"In progress")
+                TimeReading(value:remaining/60,title:duration(remaining),caption:remaining<=0 ? "Time’s up": end == nil ? "One minute":"In progress")
                 if end == nil {
                     Button {end = .now.addingTimeInterval(60)} label:{
                         Label("Start one minute",systemImage:"play.fill").font(.label(16,.semibold)).foregroundStyle(Color.leaf).padding(.horizontal,20).padding(.vertical,13).background(Color.mintWash,in:Capsule())
