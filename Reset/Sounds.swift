@@ -172,15 +172,14 @@ struct AlarmSettings:View {
                     SoundPicker(profile:$profile)
                 }.padding(.horizontal,18).padding(.bottom,16)
             }
-            .safeAreaInset(edge:.bottom) {
+            .bottomBar {
                 Action(title:"Save changes",icon:"checkmark",enabled:profile.valid) {
                     store.commit(profile)
                     dismiss()
-                }.padding(.horizontal,18).padding(.vertical,10).background(Color.paper)
+                }.padding(.horizontal,18).padding(.vertical,10)
             }.landscapeTop(.dawn).environment(\.landscapeScene,.dawn)
             .navigationBarTitleDisplayMode(.inline)
-            .toolbarBackground(Landscape.dawn.sky,for:.navigationBar)
-            .toolbarBackground(.visible,for:.navigationBar)
+            .sceneBar(.dawn)
             .toolbar {
                 ToolbarItem(placement:.cancellationAction) {
                     Button("Cancel",systemImage:"xmark") {dismiss()}.labelStyle(.iconOnly)

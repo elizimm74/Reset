@@ -137,11 +137,11 @@ struct ClipEditor:View {
                     }
                 }.frame(maxWidth:.infinity).padding(20)
             }.scrollDismissesKeyboard(.interactively)
-            .safeAreaInset(edge:.bottom) {
+            .bottomBar {
                 if !typing {
                     Action(title:saving ? "Saving…":"Use sound",icon:"checkmark",
                            enabled:clip != nil && !saving && !name.clean.isEmpty) {save()}
-                        .padding(.horizontal,20).padding(.vertical,10).background(Color.paper)
+                        .padding(.horizontal,20).padding(.vertical,10)
                 }
             }
             .background(Color.paper).navigationBarTitleDisplayMode(.inline)

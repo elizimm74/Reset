@@ -4,7 +4,7 @@ Run the Reset scheme in Xcode on an iPhone simulator with iOS 17 or later. For a
 
 ## Setup
 
-The 30 onboarding screens use bright landscapes on a white page. The five main tabs use the same landscapes at night, with rounded, borderless glass buttons. Tor, a battery with a face, stands in the middle of Today and Focus, and the level inside is the day’s number. One main color (violet) marks actions and selections, with pink and green in support. Reduce Motion stills Tor and the scene transitions.
+The 30 onboarding screens use bright landscapes on a white page. The five main tabs use the same landscapes at night, with rounded, borderless glass buttons. Tor, a battery on its side with a face, stands in the middle of Today and Focus. The charge fills from left to right and is the day’s number, so there is no second bar. One main color (violet) marks actions and selections, with pink and green in support. Reduce Motion stills Tor and the scene transitions.
 
 Design references: [Brainrot](https://apps.apple.com/us/app/brainrot-screen-time-control/id6744338972) for putting one character and one number at the center, [Rift's onboarding sequence](https://screensdesign.com/apps/rift-secret-flights/) and [QUITTR's onboarding walkthrough](https://shotik.app/teardowns/quittr). Tor, the scenes and the copy are Reset's own. Conversion performance has not been measured; projections are based on the user's inputs, not promised outcomes.
 
@@ -18,9 +18,9 @@ The detailed route includes a custom obstacle rule, an editable daily split, and
 
 ## Daily use
 
-- **Today** shows Tor, the day’s number and bar, and one button for the next session. Below are the three sessions and your chores. Tap a session to open its timer, or check it off directly. Tap Tor for a hop. Challenges & extra tasks opens optional activities.
+- **Today** shows Tor, the day’s number, and one button for the next session. Below are the three sessions and your chores. Tap a session to open its timer, or check it off directly. Tap Tor for a hop. Challenges & extra tasks opens optional activities.
 - **Plan** shows the routine, Edit routine, alarm settings, and tasks for today or tomorrow. Practice exercises and Preferences (reminders, Revisit onboarding) are folded away below. Changing an activity or its duration clears that checkmark for today and stops the active timer.
-- **Focus** guides movement through a timed warm-up, rounds and a cooldown. Expand Workout steps to see the full sequence. The countdown sits under Tor with a flat progress bar. The app blocker is here too. Choose 5, 15, 25 minutes or your planned length. Paused sessions preserve their chosen duration across launches. Only one timer runs at once.
+- **Focus** guides movement through a timed warm-up, rounds and a cooldown. Expand Workout steps to see the full sequence. The countdown sits under Tor with a flat progress bar. Starting folds the length buttons into the main one, and a reset button splits off beside Pause. The app blocker is here too. Choose 5, 15, 25 minutes or your planned length. Paused sessions preserve their chosen duration across launches. Only one timer runs at once.
 - **Journal** saves titles, moods and notes by date. Turn pages with the arrows or open the books icon to search by title, date or text. Choose a past date to read or edit an entry.
 - **Progress** separates Week, Calendar and Challenge. Week shows Tor’s number for each of the last seven days, your level and three totals. Each checked routine session earns 20 XP, a full day adds 20, a daily challenge earns 10, and a written journal entry earns 10 per day. Undoing a completion removes its points. Every 200 XP adds a level. Plan minutes reflect scheduled durations, even when a shorter timer is used. Extra tasks do not earn XP.
 
@@ -43,6 +43,14 @@ Reset does not read Screen Time, block apps or require a subscription or login. 
 Use Product → Test to run the unit and interface tests. The onboarding test uses isolated local storage. AudioImportTests checks trimming, conversion, persistence, rejection of invalid or silent files, fallback, and safe removal. To include the optional Files integration test on a simulator, place a disposable 36-second audio file called Reset Sunrise.m4a in On My iPhone. Run the tests with the additional Swift compilation condition RESET_AUDIO_FIXTURE. The test uses a dedicated test profile and removes its imported copy.
 
 The tests cover all eight landscape assets, font registration, the clock and sound pickers, routine editing, the full onboarding flow, all five tabs, progress views, mood selection, challenge completion and the 25-minute timer. UI tests use separate local data. Conversion performance and physical-device behavior need separate testing.
+
+## Liquid Glass
+
+Glass is for controls. Lists, cards and other content stay flat. The helpers are in `Reset/Art.swift`: `resetGlass` and `soft` draw a rounded glass button, `GlassGroup` puts neighbors on one layer, `morph` names a piece so it can flow into another, and `morphSource` with `morphSheet` grow a sheet out of the button that opened it. From iOS 26 sheets, bars and the tab bar use the system’s glass, and the tab bar folds while you scroll down. iOS 17 and 18 use material and plain fades. The system settings for transparency and motion apply to all of it.
+
+## Automatic builds
+
+`.github/workflows/ios.yml` builds the app with Xcode 27 on GitHub’s Mac runners and runs the unit and interface tests. Open a finished run under Actions to download its screenshots.
 
 ## Typography
 

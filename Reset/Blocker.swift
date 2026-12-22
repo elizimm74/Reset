@@ -4,6 +4,7 @@ import ManagedSettings
 
 struct BlockerButton: View {
     @State private var showing = false
+    @Namespace private var glass
     @AppStorage("shieldEnabled") private var enabled = false
     @ObservedObject private var auth = AuthorizationCenter.shared
     var body: some View {
@@ -11,8 +12,8 @@ struct BlockerButton: View {
             Label(enabled && auth.authorizationStatus == .approved ? "Blocking on" : "App blocker",
                   systemImage:enabled && auth.authorizationStatus == .approved ? "lock.shield.fill":"shield")
                 .font(.label(14,.bold)).padding(.horizontal,16).frame(minHeight:44).resetGlass()
-        }.accessibilityIdentifier("appBlocker")
-        .sheet(isPresented:$showing) { BlockerPanel() }
+        }.morphSource("blocker",in:glass).accessibilityIdentifier("appBlocker")
+        .sheet(isPresented:$showing) { BlockerPanel().morphSheet("blocker",in:glass) }
     }
 }
 

@@ -84,6 +84,9 @@ struct Momentum:View {
 struct ChallengeDeck:View {
     @EnvironmentObject var store:Store
     @State private var selected:Challenge?
+    @Namespace private var glass
+    @Environment(\.accessibilityReduceMotion) private var still
+    private var motion:Animation? {still ? nil:.bouncy(duration:0.45)}
     var body:some View {
         VStack(spacing:10) {
             VStack(spacing:4) {
@@ -91,35 +94,42 @@ struct ChallengeDeck:View {
 
                 Text("Each one charges Tor and adds 10 XP.").font(.label(14)).foregroundStyle(Color.leaf)
             }
-            HStack(spacing:8) {
-                ForEach(Array(store.dailyChallenges.enumerated()),id:\.element.id){index,c in
-                    let done = store.challengeDone.contains(c.id)
-                    let accent = hues[index]
-                    Button {selected = c} label:{
+            // A card opens in place: the glass of the one you tap grows to hold the details.
+            GlassGroup(spacing:8) {
+                if let c = selected {
+                    VStack(spacing:8) {
                         VStack(spacing:10) {
-                            HStack {
-                                Image(systemName:done ? "checkmark.square.fill":c.icon).icon(18,.medium)
-
-                                Text(done ? "Done":"+\(Charge.worth(Charge.challenge,start:store.profile.startingCharge))%").small(13)
-                            }.foregroundStyle(done ? Color.leaf:accent)
-                            Text(c.title).font(.label(13,.semibold)).multilineTextAlignment(.center).fixedSize(horizontal:false,vertical:true)
-                        }.padding(11).frame(maxWidth:.infinity,minHeight:88,alignment:.center)
-                            .foregroundStyle(Color.ink).soft(done ? .mintWash:accent.opacity(0.12),tint:done ? .leaf:nil)
-
-                    }.accessibilityIdentifier("challenge-\(c.id)")
+                            Image(systemName:c.icon).icon(24,.medium).foregroundStyle(Color.violet).accessibilityHidden(true)
+                            Text(c.title).headline(28).fixedSize(horizontal:false,vertical:true)
+                            Text(c.detail).font(.label(16)).fixedSize(horizontal:false,vertical:true)
+                        }.padding(20).frame(maxWidth:.infinity).resetGlass().morph(c.id,in:glass)
+                        HStack(spacing:8) {
+                            Button {withAnimation(motion) {selected = nil}} label:{
+                                Image(systemName:"chevron.left").icon(17,.semibold).frame(width:76).frame(minHeight:52).resetGlass(26)
+                            }.accessibilityLabel("All challenges")
+                            Action(title:store.challengeDone.contains(c.id) ? "Undo challenge":"Complete challenge",icon:"checkmark") {
+                                withAnimation(motion) {store.toggleChallenge(c.id);selected = nil}
+                            }
+                        }
+                    }
+                } else {
+                    HStack(spacing:8) {
+                        ForEach(Array(store.dailyChallenges.enumerated()),id:\.element.id){index,c in
+                            let done = store.challengeDone.contains(c.id)
+                            Button {withAnimation(motion) {selected = c}} label:{
+                                VStack(spacing:10) {
+                                    HStack {
+                                        Image(systemName:done ? "checkmark.square.fill":c.icon).icon(18,.medium)
+                                        Text(done ? "Done":"+\(Charge.worth(Charge.challenge,start:store.profile.startingCharge))%").small(13)
+                                    }.foregroundStyle(done ? Color.leaf:hues[index])
+                                    Text(c.title).font(.label(13,.semibold)).multilineTextAlignment(.center).fixedSize(horizontal:false,vertical:true)
+                                }.padding(11).frame(maxWidth:.infinity,minHeight:104)
+                                    .foregroundStyle(Color.ink).resetGlass(tint:done ? .leaf:nil)
+                            }.morph(c.id,in:glass).accessibilityIdentifier("challenge-\(c.id)")
+                        }
+                    }
                 }
             }
-        }.sheet(item:$selected){ c in
-            VStack(spacing:16) {
-                Badge(icon:c.icon,color:.violet,side:48)
-                Text(c.title).headline(30)
-                Text(c.detail).foregroundStyle(Color.ash)
-                Text("Complete this in your own time, then check it off.").font(.label(13)).foregroundStyle(Color.ash)
-                Action(title:store.challengeDone.contains(c.id) ? "Undo challenge":"Complete challenge",icon:"checkmark") {
-                    withAnimation {store.toggleChallenge(c.id)}
-                    selected = nil
-                }
-            }.multilineTextAlignment(.center).padding(24).presentationDetents([.medium]).presentationDragIndicator(.visible)
         }.sensoryFeedback(.success,trigger:store.challengeDone.count){$1>$0}
     }
 }

@@ -1,6 +1,7 @@
 import SwiftUI
 
-/// Tor, a battery with a face. The level inside is the day’s number: coral when low, amber halfway, green when full.
+/// Tor, a battery lying on its side, with a face. The charge fills from left to right
+/// and is the day’s number: coral when low, amber halfway, green when full.
 struct Tor:View {
     let charge:Double
     @Environment(\.accessibilityReduceMotion) private var still
@@ -13,7 +14,7 @@ struct Tor:View {
                        sinceHop:still ? 9:tick.date.timeIntervalSince(hop))
                 .animation(still ? nil:.smooth(duration:0.7),value:charge)
         }
-        .aspectRatio(1.3/1.45,contentMode:.fit)
+        .aspectRatio(TorDrawing.width/TorDrawing.height,contentMode:.fit)
         .contentShape(Rectangle())
         .onTapGesture {hop = .now}
         .onChange(of:charge) { old,new in if new > old {hop = .now} }
@@ -22,6 +23,9 @@ struct Tor:View {
 }
 
 struct TorDrawing:View, Animatable {
+    /// The drawing’s own units. The extra height leaves room for a hop with both arms up.
+    static let width = 2.0, height = 1.4
+
     var charge:Double
     let time:Double
     let sinceHop:Double
@@ -58,7 +62,7 @@ struct TorDrawing:View, Animatable {
 
     private func draw(_ canvas:GraphicsContext,_ size:CGSize) {
         var c = canvas
-        let s = size.width/1.3, m = charge
+        let s = size.width/Self.width, m = charge
         let ink = GraphicsContext.Shading.color(Self.outline), white = GraphicsContext.Shading.color(.white)
         let hopping = sinceHop >= 0 && sinceHop < 0.7
         let lift = hopping ? abs(sin(sinceHop/0.7*Double.pi*2))*s*0.14*(1-sinceHop/0.7):0
@@ -68,72 +72,75 @@ struct TorDrawing:View, Animatable {
         c.translateBy(x:size.width/2,y:size.height-s*0.05-lift)
         // White arms and legs, like the shell, read on every scene.
         for d in [-1.0,1.0] {
-            c.stroke(line([(d*s*0.14,-s*0.16),(d*s*0.14,-s*0.02),(d*s*0.2,-s*0.02)]),with:ink,style:pen(0.12))
-            c.stroke(line([(d*s*0.14,-s*0.16),(d*s*0.14,-s*0.02),(d*s*0.2,-s*0.02)]),with:white,style:pen(0.07))
+            let x = d*s*0.3-s*0.03
+            let leg = line([(x,-s*0.16),(x,-s*0.02),(x+d*s*0.06,-s*0.02)])
+            c.stroke(leg,with:ink,style:pen(0.12))
+            c.stroke(leg,with:white,style:pen(0.07))
         }
-        c.translateBy(x:0,y:-s*0.12)
-        c.scaleBy(x:1.04-0.04*m-breath,y:0.93+0.07*m+breath)
+        c.translateBy(x:-s*0.03,y:-s*0.12)
+        c.scaleBy(x:1.03-0.03*m-breath,y:0.93+0.07*m+breath)
 
-        // Arms go up at a full charge.
+        // Arms rest at the sides and go up at a full charge.
         let raised = m > 0.92
-        let arm = raised ? -0.24:0.13-m*0.14, wave = raised ? sin(time/0.16)*0.04:0
+        let wave = raised ? sin(time/0.16)*0.04:0
         for d in [-1.0,1.0] {
-            let reach = line([(d*s*0.34,-s*0.42),(d*s*0.52,s*(-0.42+arm+wave*d))])
+            let reach = raised ? line([(d*s*0.57,-s*0.58),(d*s*(0.8+wave),-s*0.86)])
+                               : line([(d*s*0.58,-s*0.15),(d*s*0.79,s*(-0.02-m*0.16))])
             c.stroke(reach,with:ink,style:pen(0.12))
             c.stroke(reach,with:white,style:pen(0.07))
         }
 
-        // Shell, cap and the charge inside.
-        c.fill(block(-s*0.15,-s*1.08,s*0.3,s*0.2,s*0.06),with:ink)
-        c.fill(block(-s*0.125,-s*1.055,s*0.25,s*0.2,s*0.045),with:white)
-        c.fill(block(-s*0.385,-s*0.985,s*0.77,s*0.985,s*0.2),with:ink)
-        c.fill(block(-s*0.36,-s*0.96,s*0.72,s*0.935,s*0.18),with:white)
-        let cell = block(-s*0.295,-s*0.895,s*0.59,s*0.805,s*0.12)
+        // Shell, with the cap on the right, and the charge inside.
+        c.fill(block(s*0.52,-s*0.53,s*0.21,s*0.32,s*0.07),with:ink)
+        c.fill(block(s*0.52,-s*0.505,s*0.185,s*0.27,s*0.05),with:white)
+        c.fill(block(-s*0.645,-s*0.765,s*1.29,s*0.79,s*0.21),with:ink)
+        c.fill(block(-s*0.62,-s*0.74,s*1.24,s*0.74,s*0.19),with:white)
+        let cell = block(-s*0.555,-s*0.675,s*1.11,s*0.61,s*0.13)
         c.fill(cell,with:.color(Color(rgb:0xdfe2f1)))
         var inside = c
         inside.clip(to:cell)
-        let tone = Self.tone(m), top = -s*(0.09+0.805*m)
+        // The charge fills from left to right, with a slow ripple on its edge.
+        let edge = s*(1.11*m-0.555)
         let swell = m > 0.02 && m < 0.985 ? s*0.016:0
-        var surface = [(Double,Double)]()
+        var surface = [(-s*0.57,-s*0.69)]
         for i in 0...12 {
             let ripple = sin(Double(i)*0.9+time*2.2)*swell
-            surface.append((s*(0.05*Double(i)-0.3),top+ripple))
+            surface.append((edge+ripple,s*(0.0525*Double(i)-0.69)))
         }
-        surface.append((s*0.3,0))
-        surface.append((-s*0.3,0))
+        surface.append((-s*0.57,-s*0.05))
         var fill = line(surface)
         fill.closeSubpath()
-        inside.fill(fill,with:.color(tone))
-        inside.fill(block(-s*0.235,-s*0.83,s*0.06,s*0.3,s*0.03),with:.color(.white.opacity(0.5)))
+        inside.fill(fill,with:.color(Self.tone(m)))
+        inside.fill(block(-s*0.47,-s*0.625,s*0.34,s*0.055,s*0.027),with:.color(.white.opacity(0.55)))
 
         // Face
         let blinking = time.truncatingRemainder(dividingBy:3.7) < 0.13
-        let eye = -s*0.52, open = s*0.15*(0.5+0.5*m)*(blinking ? 0.12:1)
+        let eye = -s*0.4, open = s*0.17*(0.5+0.5*m)*(blinking ? 0.12:1)
         for d in [-1.0,1.0] {
-            c.fill(block(-s*0.05+d*s*0.21,eye+s*0.09,s*0.1,s*0.055,s*0.025),with:.color(Color(rgb:0xff5c7a).opacity(0.25+0.35*m)))
-            let x = d*s*0.135
-            c.fill(block(x-s*0.045,eye-open/2,s*0.09,open,min(s*0.04,open/2)),with:ink)
+            c.fill(block(-s*0.06+d*s*0.29,eye+s*0.09,s*0.12,s*0.06,s*0.028),with:.color(Color(rgb:0xff5c7a).opacity(0.25+0.35*m)))
+            let x = d*s*0.17
+            c.fill(block(x-s*0.05,eye-open/2,s*0.1,open,min(s*0.044,open/2)),with:ink)
             if !blinking {
-                c.fill(block(x-s*0.005,eye-open*0.36,s*0.032,s*0.032,s*0.01),with:white)
+                c.fill(block(x-s*0.005,eye-open*0.36,s*0.035,s*0.035,s*0.011),with:white)
                 if m < 0.4 {
-                    c.stroke(line([(x-s*0.05,eye-s*(d < 0 ? 0.085:0.125)),(x+s*0.05,eye-s*(d < 0 ? 0.125:0.085))]),with:ink,style:pen(0.022))
+                    c.stroke(line([(x-s*0.055,eye-s*(d < 0 ? 0.09:0.135)),(x+s*0.055,eye-s*(d < 0 ? 0.135:0.09))]),with:ink,style:pen(0.024))
                 }
             }
         }
         let lip = eye+s*0.13
         var mouth = Path()
-        mouth.move(to:CGPoint(x:-s*0.07,y:lip))
-        mouth.addQuadCurve(to:CGPoint(x:s*0.07,y:lip),control:CGPoint(x:0,y:lip+(m-0.3)*s*0.24))
+        mouth.move(to:CGPoint(x:-s*0.08,y:lip))
+        mouth.addQuadCurve(to:CGPoint(x:s*0.08,y:lip),control:CGPoint(x:0,y:lip+(m-0.3)*s*0.24))
         if m > 0.7 {
             mouth.closeSubpath()
             c.fill(mouth,with:ink)
         }
-        c.stroke(mouth,with:ink,style:pen(0.026))
+        c.stroke(mouth,with:ink,style:pen(0.028))
 
         // Two bolts spark at a full charge.
         if m > 0.985 {
             for d in [-1.0,1.0] {
-                let x = d*s*0.5, y = -s*(0.9+0.03*sin(time/0.2+d)), k = s*0.13
+                let x = d*s*0.3, y = -s*(0.98+0.03*sin(time/0.2+d)), k = s*0.12
                 var bolt = line([(x+k*0.25,y-k),(x-k*0.5,y+k*0.15),(x-k*0.05,y+k*0.15),(x-k*0.25,y+k),(x+k*0.5,y-k*0.2),(x+k*0.05,y-k*0.2)])
                 bolt.closeSubpath()
                 c.stroke(bolt,with:ink,style:pen(0.05))
@@ -143,25 +150,7 @@ struct TorDrawing:View, Animatable {
     }
 }
 
-/// The flat bar under Tor.
-struct ChargeBar:View {
-    let level:Int
-    var height:CGFloat = 16
-    @Environment(\.accessibilityReduceMotion) private var still
-    var body:some View {
-        GeometryReader { g in
-            ZStack(alignment:.leading) {
-                RoundedRectangle(cornerRadius:6).fill(Color.line)
-                RoundedRectangle(cornerRadius:6)
-                    .fill(TorDrawing.tone(Double(level)/100))
-                    .frame(width:g.size.width*CGFloat(level)/100)
-            }
-        }.frame(height:height).animation(still ? nil:.spring(duration:0.7,bounce:0.25),value:level)
-            .accessibilityElement().accessibilityLabel("Tor’s charge").accessibilityValue("\(level) percent")
-    }
-}
-
-/// The number, the bar and one short line. Used wherever Tor is the subject.
+/// The number and one short line. Tor sits above it and is the bar.
 struct ChargeMeter:View {
     let level:Int
     var note:String? = nil
@@ -170,7 +159,6 @@ struct ChargeMeter:View {
             Text("\(level)%").font(.display(58)).tracking(-2).monospacedDigit()
                 .contentTransition(.numericText(value:Double(level)))
                 .accessibilityIdentifier("charge")
-            ChargeBar(level:level)
             Text(note ?? Charge.mood(level)).font(.label(16)).foregroundStyle(Color.ash)
         }.frame(maxWidth:.infinity)
     }

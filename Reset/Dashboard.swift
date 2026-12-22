@@ -3,6 +3,7 @@ import SwiftUI
 struct Home: View {
     @EnvironmentObject var store: Store
     @State private var extras = false
+    @Namespace private var glass
     @State var tab = 0
     @State var focus = 0
     @State var editing = ProcessInfo.processInfo.arguments.contains("-showResetSetup")
@@ -15,6 +16,7 @@ struct Home: View {
             Journal().tabItem {Label("Journal",systemImage:"book.closed.fill")}.tag(3)
             History().tabItem {Label("Progress",systemImage:"chart.bar.fill")}.tag(4)
         }.multilineTextAlignment(.center).foregroundStyle(Color.ink).tint(.violet)
+        .foldingTabs()
         .timerDock(tab != 2 && store.data.session != nil) {
             if let session = store.data.session {
                 TimerStrip(session:session,title:p.titles[session.slot]) {
@@ -69,8 +71,8 @@ struct Home: View {
                     }
                 }.padding(.vertical,6).background(Color.panel,in:RoundedRectangle(cornerRadius:24))
                 Button {extras = true} label:{
-                    Text("Challenges & extra tasks").small(15).tile()
-                }
+                    Text("Challenges & extra tasks").small(15).glassTile()
+                }.morphSource("extras",in:glass)
                 .sheet(isPresented:$extras){
                     NavigationStack {
                         ScrollView {
@@ -82,7 +84,7 @@ struct Home: View {
                                 }
                             }.padding(18)
                         }.multilineTextAlignment(.center).toolbar { Button("Done"){extras = false} }
-                    }.presentationDetents([.medium,.large])
+                    }.presentationDetents([.medium,.large]).morphSheet("extras",in:glass)
                 }
             }.padding(.horizontal,18).padding(.bottom,18).buttonStyle(Press())
         }.landscapeTop(scene).sensoryFeedback(.success,trigger:store.charge){$1 > $0}
@@ -172,6 +174,7 @@ struct Planner: View {
     @Binding var editing:Bool
     @State var adjusting = false
     @State private var alarms = false
+    @Namespace private var glass
     @State var text = ""
     @State private var taskDay = 0
     var key:String {taskDay == 1 ? dayKey(Calendar.current.date(byAdding:.day,value:1,to:store.today)!) : store.id}
@@ -186,13 +189,13 @@ struct Planner: View {
                 VStack(spacing:18) {
                 MountainHeader(scene:.forest,caption:"\(store.profile.minutes) min a day",title:"My plan",framing:.compact).padding(.horizontal,-18)
                 PlanList(p:store.profile)
-                Action(title:"Edit routine",icon:"pencil") {adjusting = true}
+                Action(title:"Edit routine",icon:"pencil") {adjusting = true}.morphSource("routine",in:glass)
                 Button { alarms = true } label:{
                     VStack(spacing:3) {
                         Text("Alarm & sounds").font(.label(16,.bold))
                         Text(store.soundName(for:store.profile)).font(.label(14)).foregroundStyle(Color.ash).lineLimit(1)
-                    }.padding(.vertical,8).tile()
-                }.accessibilityLabel("Alarm & sounds").accessibilityValue(store.soundName(for:store.profile))
+                    }.padding(.vertical,8).glassTile()
+                }.morphSource("alarm",in:glass).accessibilityLabel("Alarm & sounds").accessibilityValue(store.soundName(for:store.profile))
                 Text("Extra tasks").headline(24).padding(.top,14)
                 SceneSelector(label:"Day",options:["Today","Tomorrow"],scene:.forest,selection:$taskDay)
                 HStack(spacing:0) {
@@ -212,14 +215,14 @@ struct Planner: View {
                             store.data.draft = p
                             store.data.page = 0
                             editing = true
-                        }.foregroundStyle(Color.leaf).tile()
+                        }.foregroundStyle(Color.leaf).glassTile()
                     }.padding(.top,10)
                 }
                 }.multilineTextAlignment(.center).padding(.horizontal,18).padding(.bottom,18)
             }.landscapeTop(.forest).scrollDismissesKeyboard(.interactively)
         }
-            .sheet(isPresented:$adjusting){QuickEdit(p:store.profile)}
-            .sheet(isPresented:$alarms){AlarmSettings(profile:store.profile)}
+            .sheet(isPresented:$adjusting){QuickEdit(p:store.profile).morphSheet("routine",in:glass)}
+            .sheet(isPresented:$alarms){AlarmSettings(profile:store.profile).morphSheet("alarm",in:glass)}
     }
 }
 struct QuickEdit:View {
@@ -241,8 +244,7 @@ struct QuickEdit:View {
                     Text("Changing an activity or duration clears its checkmark for today and stops the timer. Previous days stay in your history.").font(.label(13)).foregroundStyle(Color.ash)
                 }.multilineTextAlignment(.center).padding(.horizontal,20).padding(.bottom,20)
             }.landscapeTop(.forest).environment(\.landscapeScene,.forest).navigationBarTitleDisplayMode(.inline)
-                .toolbarBackground(Landscape.forest.sky,for:.navigationBar)
-                .toolbarBackground(.visible,for:.navigationBar)
+                .sceneBar(.forest)
                 .toolbar {
                     ToolbarItem(placement:.cancellationAction) {Button("Cancel",systemImage:"xmark"){dismiss()}.labelStyle(.iconOnly)}
                     ToolbarItem(placement:.confirmationAction) {Button("Save",systemImage:"checkmark"){store.commit(p);dismiss()}.labelStyle(.iconOnly).disabled(!p.valid || p.focus.clean.isEmpty || p.skill.clean.isEmpty)}
@@ -256,6 +258,7 @@ struct Journal:View {
     @State private var query = ""
     @State private var archive = false
     @State private var showDates = false
+    @Namespace private var glass
     private enum Field { case title,body }
     @FocusState private var field:Field?
     var key:String {dayKey(selected)}
@@ -268,7 +271,7 @@ struct Journal:View {
                     if field == nil {
                     MountainHeader(scene:.forMood(entry.mood),caption:selected.formatted(.dateTime.weekday(.wide)),title:"My notebook",framing:.compact).padding(.horizontal,-18)
                     }
-                    ZStack {
+                    GlassGroup { ZStack {
                         Button {field = nil;archive = true} label:{Image(systemName:"books.vertical").frame(width:44,height:44).resetGlass(16)}.accessibilityLabel("All entries")
                             .frame(maxWidth:.infinity,alignment:.trailing)
                     HStack {
@@ -277,7 +280,7 @@ struct Journal:View {
                         Label(selected.formatted(date:.abbreviated,time:.omitted),systemImage:"calendar")
                             .font(.label(15,.bold)).foregroundStyle(Landscape.forMood(entry.mood).accent)
                             .frame(minHeight:44).padding(.horizontal,16).resetGlass()
-                    }.accessibilityLabel("Journal date")
+                    }.morphSource("date",in:glass).accessibilityLabel("Journal date")
                         .accessibilityValue(selected.formatted(date:.long,time:.omitted))
                         .sheet(isPresented:$showDates) {
                             ScrollView {
@@ -288,15 +291,15 @@ struct Journal:View {
                                         .tint(Landscape.forMood(entry.mood).accent)
                                     Action(title:"Done",icon:"checkmark") { showDates = false }
                                 }.padding(20)
-                            }.presentationDetents([.height(520),.large]).presentationBackground(Color.paper)
+                            }.presentationDetents([.height(520),.large]).sheetSurface().morphSheet("date",in:glass)
                         }
                         Button {turn(1)} label:{Image(systemName:"chevron.right").frame(width:44,height:44).resetGlass(16)}.accessibilityLabel("Next day").disabled(Calendar.current.isDateInToday(selected))
                     }
-                    }
+                    } }
                 }
 
                 if field == nil {
-                HStack {
+                GlassGroup { HStack(spacing:8) {
                     ForEach(0..<5) {i in
                         Button {
                             var next = entry
@@ -307,7 +310,7 @@ struct Journal:View {
                             Image(systemName:["cloud.heavyrain","cloud.rain","cloud","cloud.sun","sun.max"][i]).icon(23,.medium).foregroundStyle(entry.mood == i ? Color.white:color).frame(maxWidth:.infinity,minHeight:48).soft(entry.mood == i ? color:.panel,tint:entry.mood == i ? color:nil,radius:20)
                         }.accessibilityLabel(moods[i]).accessibilityAddTraits(entry.mood == i ? .isSelected:[])
                     }
-                }
+                } }
                 if let mood = entry.mood {Text(moods[mood]).id(mood).transition(.scale.combined(with:.opacity)).foregroundStyle(Landscape.forMood(mood).accent).small(15)}
                 }
                 VStack(spacing:14) {

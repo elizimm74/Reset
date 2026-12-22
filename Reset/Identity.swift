@@ -109,7 +109,10 @@ extension View {
         }
         .background(Color.paper)
         .overlay(alignment:.bottom) {
-            Color.paper.ignoresSafeArea(edges:.bottom).frame(height:1).allowsHitTesting(false)
+            // Glass bars need the page moving behind them. Older bars get a clean edge.
+            if #unavailable(iOS 26.0) {
+                Color.paper.ignoresSafeArea(edges:.bottom).frame(height:1).allowsHitTesting(false)
+            }
         }
     }
 }
@@ -145,10 +148,10 @@ struct LandscapeArt: View {
             .overlay(alignment:.bottom) {
                 if let tor {
                     GeometryReader { g in
-                        let height = g.size.width*0.38
+                        let height = g.size.width*0.45
                         // Tor’s feet rest on the last hill in the middle of the scene.
                         Tor(charge:tor).frame(height:height)
-                            .position(x:g.size.width/2,y:g.size.height-g.size.width*0.03-height/2)
+                            .position(x:g.size.width/2,y:g.size.height-g.size.width*0.02-height/2)
                     }
                 }
             }

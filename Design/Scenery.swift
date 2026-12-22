@@ -308,19 +308,19 @@ try draw("Icon",1024,1024) { ctx in
         ctx.setFillColor(rgb(color));ctx.fillPath()
     }
     block(0x6546c9,-10,-10,1020,1020,1)
-    block(0xffffff,400,130,200,130,40)
-    block(0xffffff,220,190,560,680,140)
-    block(0xdfe2f1,275,245,450,570,92)
-    block(0x3fd68a,275,370,450,445,92)
-    block(0x3fd68a,275,370,450,200,20)
-    for x in [360.0,570.0] {
-        block(0x1f2547,x,470,70,116,32)
-        block(0xffffff,x+32,486,24,24,8)
+    block(0xffffff,800,408,100,184,36)
+    block(0xffffff,110,260,730,480,130)
+    block(0xdfe2f1,160,310,630,380,86)
+    block(0x3fd68a,160,310,470,380,86)
+    block(0x3fd68a,400,310,230,380,16)
+    for x in [345.0,535.0] {
+        block(0x1f2547,x,408,70,116,32)
+        block(0xffffff,x+32,424,24,24,8)
     }
-    for x in [305.0,623.0] {block(0xf2707f,x,600,72,38,18)}
+    for x in [262.0,616.0] {block(0xf2707f,x,540,72,38,18)}
     ctx.beginPath()
-    ctx.move(to:point(435,625))
-    ctx.addQuadCurve(to:point(565,625),control:point(500,637))
-    ctx.addQuadCurve(to:point(435,625),control:point(500,745))
+    ctx.move(to:point(410,563))
+    ctx.addQuadCurve(to:point(540,563),control:point(475,575))
+    ctx.addQuadCurve(to:point(410,563),control:point(475,683))
     ctx.closePath();ctx.setFillColor(rgb(0x1f2547));ctx.fillPath()
 }

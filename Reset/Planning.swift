@@ -12,6 +12,7 @@ struct TimeChoice: View {
     @Binding var minutes:Int
     var prominent = false
     @State private var editing = false
+    @Namespace private var glass
     @Environment(\.landscapeScene) private var scene
 
     var body:some View {
@@ -24,7 +25,7 @@ struct TimeChoice: View {
             .padding(.horizontal,prominent ? 22:13).frame(minHeight:prominent ? 50:44)
             .foregroundStyle(prominent ? scene.accent:.ink)
             .soft(prominent ? scene.accent.opacity(0.13):.line,radius:22)
-        }.buttonStyle(Press()).accessibilityLabel(label).accessibilityValue(clock(minutes))
+        }.buttonStyle(Press()).morphSource("time",in:glass).accessibilityLabel(label).accessibilityValue(clock(minutes))
         .accessibilityHint("Opens the time picker")
         .sheet(isPresented:$editing) {
             VStack(spacing:8) {
@@ -33,7 +34,7 @@ struct TimeChoice: View {
                     .datePickerStyle(.wheel).labelsHidden().frame(maxWidth:.infinity)
                 Action(title:"Done",icon:"checkmark") { editing = false }
             }.padding(.horizontal,20).padding(.vertical,12)
-                .presentationDetents([.height(365)]).presentationBackground(Color.paper)
+                .presentationDetents([.height(365)]).sheetSurface().morphSheet("time",in:glass)
         }
     }
 }
@@ -41,7 +42,7 @@ struct Budget: View {
     @Binding var p: Profile
     var body: some View {
         VStack(spacing:14) {
-            HStack(spacing:5) {
+            GlassGroup(spacing:5) { HStack(spacing:5) {
                 ForEach([15,30,45,60,90],id:\.self) { n in
                     Button { withAnimation { p.minutes = n } } label: {
                         Text("\(n)").font(.label(16,.semibold)).frame(maxWidth:.infinity,minHeight:44)
@@ -49,7 +50,7 @@ struct Budget: View {
                             .soft(n == p.minutes ? .mintWash:.panel,tint:n == p.minutes ? .leaf:nil,radius:20)
                     }.accessibilityLabel("\(n) minutes").buttonStyle(Press())
                 }
-            }.sensoryFeedback(.selection,trigger:p.minutes)
+            } }.sensoryFeedback(.selection,trigger:p.minutes)
             Text("\(p.minutes) minutes a day").small(15).foregroundStyle(Color.ash)
             GeometryReader { g in
                 HStack(spacing:3) {

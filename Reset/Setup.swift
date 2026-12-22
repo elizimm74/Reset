@@ -161,7 +161,7 @@ struct Setup: View {
     var header:some View {
         HStack(spacing:8) {
             Button {go(Page(rawValue:page.rawValue-1) ?? .welcome)} label: {
-                Image(systemName:"arrow.left").icon(15,.semibold).frame(width:44,height:44)
+                Image(systemName:"arrow.left").icon(15,.semibold).frame(width:44,height:44).resetGlass(16)
             }.accessibilityLabel("Back")
             GeometryReader { g in
                 ZStack(alignment:.leading) {
@@ -172,7 +172,7 @@ struct Setup: View {
             }.frame(height:8).accessibilityElement().accessibilityLabel("Setup progress")
                 .accessibilityValue("Page \(page.rawValue) of \(Page.allCases.count-1)")
             if editing {
-                Button {dismiss()} label:{Image(systemName:"xmark").icon(15,.semibold).frame(width:44,height:44)}.accessibilityLabel("Cancel")
+                Button {dismiss()} label:{Image(systemName:"xmark").icon(15,.semibold).frame(width:44,height:44).resetGlass(16)}.accessibilityLabel("Cancel")
             } else {
                 Color.clear.frame(width:44,height:44)
             }
@@ -196,7 +196,7 @@ struct Setup: View {
             }.scrollBounceBehavior(.basedOnSize).landscapeTop(.dusk)
             .overlay(alignment:.topTrailing) {
                 if editing {
-                    Button {dismiss()} label:{Image(systemName:"xmark").icon(15,.semibold).frame(width:44,height:44).background(Color.paper,in:RoundedRectangle(cornerRadius:12))}.padding(.trailing,20).padding(.top,8).accessibilityLabel("Return to my plan")
+                    Button {dismiss()} label:{Image(systemName:"xmark").icon(15,.semibold).frame(width:44,height:44).resetGlass(16)}.padding(.trailing,20).padding(.top,8).accessibilityLabel("Return to my plan")
                 }
             }
         }

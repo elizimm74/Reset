@@ -6,6 +6,7 @@ final class Flow: XCTestCase {
     @MainActor
     private func openTab(_ name:String,in app:XCUIApplication) {
         let tab = app.tabBars.buttons.matching(identifier:name).firstMatch
+        if !tab.waitForExistence(timeout:2) || !tab.isHittable { app.swipeDown() }
         XCTAssertTrue(tab.waitForExistence(timeout:5),name)
         XCTAssertTrue(tab.wait(for:\.isHittable,toEqual:true,timeout:4),name)
         tab.tap()
@@ -73,6 +74,11 @@ final class Flow: XCTestCase {
         let challenge = app.buttons.matching(NSPredicate(format:"identifier BEGINSWITH %@","challenge-")).firstMatch
         XCTAssertTrue(challenge.waitForExistence(timeout:4))
         challenge.tap()
+        XCTAssertTrue(app.buttons["Complete challenge"].wait(for:\.isHittable,toEqual:true,timeout:4))
+        let open = XCTAttachment(screenshot:app.screenshot())
+        open.name = "ChallengeOpen"
+        open.lifetime = .keepAlways
+        add(open)
         app.buttons["Complete challenge"].tap()
         app.buttons["Done"].tap()
         openTab("Focus",in:app)

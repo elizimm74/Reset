@@ -11,6 +11,7 @@ struct SessionView: View {
     var i:Int { selection }
     var scene:Landscape { .forSession(i) }
     @State var replace = false
+    @Namespace private var glass
     @State var minutes = 0
     var p: Profile {store.profile}
     var active: Session? { store.data.session?.slot == i ? store.data.session:nil }
@@ -34,31 +35,7 @@ struct SessionView: View {
                             .accessibilityElement().accessibilityLabel("Session progress").accessibilityValue("\(Int(elapsed*100)) percent")
                     }
                     if active == nil { SceneSelector(label:"Activity",options:["Move","Work","Practice"],scene:scene,selection:$selection) }
-                    if active == nil && !store.done.contains(i) {
-                        HStack(spacing:7) {
-                            ForEach(Array(Set([5,15,25,p.lengths[i]])).sorted(),id:\.self){n in
-                                Button {withAnimation(.bouncy){minutes = n}} label:{
-                                    Text("\(n) min").font(.label(14,.semibold))
-                                        .frame(maxWidth:.infinity,minHeight:44).foregroundStyle(minutes == n ? Color.white:.ink)
-                                        .soft(minutes == n ? scene.accent:.panel,tint:minutes == n ? scene.accent:nil,radius:22)
-                                }.buttonStyle(Press()).accessibilityLabel("Timer \(n) minutes")
-                                    .accessibilityAddTraits(minutes == n ? .isSelected:[])
-                            }
-                        }
-                    }
-                    if !store.done.contains(i) {
-                        let ended = left == 0
-                        let paused = active?.started == nil
-                        Action(title:ended ? "Start again":active == nil ? "Start timer":paused ? "Resume":"Pause",icon:paused || ended ? "play.fill":"pause.fill") {
-                            if store.data.session != nil && active == nil { replace = true }
-                            else { store.timer(i,minutes:minutes == 0 ? nil:minutes) }
-                        }
-                    }
-                    Button {store.toggle(i)} label: {
-                        Text(store.done.contains(i) ? "Undo completion":"Mark complete").font(.label(16,.semibold))
-                            .foregroundStyle(Color.leaf).frame(maxWidth:.infinity,minHeight:48)
-                            .soft(.mintWash)
-                    }
+                    controls(left:left)
                     if minutes != p.lengths[i] && !store.done.contains(i) {
                         Text("Counts as your planned \(p.lengths[i]) minutes.").font(.label(14)).foregroundStyle(Color.ash)
                     }
@@ -71,7 +48,6 @@ struct SessionView: View {
                     if i == p.barrier.slot {
                         DisclosureGroup("My reminder") {Text(p.cue).font(.label(16,.medium)).multilineTextAlignment(.center).padding(.vertical,14).tile(selected:true,tint:hues[i])}
                     }
-                    if active != nil { Button {store.clearTimer()} label:{Text("Reset timer").font(.label(14,.semibold)).foregroundStyle(Color.ash).padding(.horizontal,20).frame(minHeight:44).resetGlass()} }
                 }.padding(.horizontal,18).padding(.bottom,18)
             }.landscapeTop(scene)
         }.foregroundStyle(Color.ink)
@@ -83,6 +59,45 @@ struct SessionView: View {
             Button("Switch timer") {store.clearTimer(); store.timer(i,minutes:minutes)}
         }
     }
+    /// Starting folds the lengths into the main button, and Reset timer splits off from it.
+    private func controls(left:Double) -> some View {
+        let done = store.done.contains(i), ended = left == 0, paused = active?.started == nil
+        return GlassGroup(spacing:10) {
+            VStack(spacing:10) {
+                if active == nil && !done {
+                    HStack(spacing:10) {
+                        ForEach(Array(Set([5,15,25,p.lengths[i]])).sorted(),id:\.self){n in
+                            Button {withAnimation(.bouncy){minutes = n}} label:{
+                                Text("\(n) min").font(.label(14,.semibold))
+                                    .frame(maxWidth:.infinity,minHeight:44).foregroundStyle(minutes == n ? Color.white:.ink)
+                                    .soft(minutes == n ? scene.accent:.panel,tint:minutes == n ? scene.accent:nil,radius:22)
+                            }.buttonStyle(Press()).morph("length\(n)",in:glass).accessibilityLabel("Timer \(n) minutes")
+                                .accessibilityAddTraits(minutes == n ? .isSelected:[])
+                        }
+                    }
+                }
+                if !done {
+                    HStack(spacing:10) {
+                        Action(title:ended ? "Start again":active == nil ? "Start timer":paused ? "Resume":"Pause",icon:paused || ended ? "play.fill":"pause.fill") {
+                            if store.data.session != nil && active == nil { replace = true }
+                            else { withAnimation(motion) {store.timer(i,minutes:minutes == 0 ? nil:minutes)} }
+                        }.morph("main",in:glass)
+                        if active != nil {
+                            Button {withAnimation(motion) {store.clearTimer()}} label:{
+                                Image(systemName:"arrow.counterclockwise").icon(17,.semibold)
+                                    .frame(width:76).frame(minHeight:52).resetGlass(26)
+                            }.morph("reset",in:glass).accessibilityLabel("Reset timer")
+                        }
+                    }
+                }
+                Button {withAnimation(motion) {store.toggle(i)}} label: {
+                    Text(done ? "Undo completion":"Mark complete").font(.label(16,.semibold))
+                        .foregroundStyle(Color.leaf).frame(maxWidth:.infinity,minHeight:48).soft(.mintWash)
+                }.morph("complete",in:glass)
+            }
+        }
+    }
+    private var motion:Animation? {still ? nil:.bouncy(duration:0.45)}
 }
 
 extension Move {

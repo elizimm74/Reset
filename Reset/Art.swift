@@ -23,10 +23,10 @@ struct Mark: View {
     var body: some View {
         HStack(spacing:7) {
             Path { path in
-                path.addRoundedRect(in:CGRect(x:size*0.39,y:size*0.03,width:size*0.22,height:size*0.16),cornerSize:CGSize(width:size*0.05,height:size*0.05))
-                path.addRoundedRect(in:CGRect(x:size*0.2,y:size*0.13,width:size*0.6,height:size*0.84),cornerSize:CGSize(width:size*0.17,height:size*0.17))
+                path.addRoundedRect(in:CGRect(x:size*0.84,y:size*0.4,width:size*0.13,height:size*0.24),cornerSize:CGSize(width:size*0.05,height:size*0.05))
+                path.addRoundedRect(in:CGRect(x:0,y:size*0.23,width:size*0.88,height:size*0.58),cornerSize:CGSize(width:size*0.17,height:size*0.17))
             }.fill(Color.violet).overlay {
-                Image(systemName:"bolt.fill").resizable().aspectRatio(contentMode:.fit).frame(height:size*0.42).offset(y:size*0.05).foregroundStyle(Color.paper)
+                Image(systemName:"bolt.fill").resizable().aspectRatio(contentMode:.fit).frame(height:size*0.38).offset(x:-size*0.06,y:size*0.02).foregroundStyle(Color.paper)
             }.frame(width:size,height:size).accessibilityHidden(true)
             Text("Reset").font(.display(size * 0.91)).tracking(-size*0.04)
         }.foregroundStyle(Color.ink)
@@ -61,11 +61,16 @@ extension View {
     func headline(_ size: Double = 35) -> some View {
         font(.display(size * 0.81)).tracking(-size*0.017).lineSpacing(1)
     }
+    /// A row of content. Content stays flat so the glass controls stand out above it.
     func tile(selected:Bool = false, tint: Color = .violet) -> some View {
         self.padding(.horizontal,16).frame(maxWidth:.infinity,minHeight:48)
-            .soft(selected ? tint.opacity(0.14):.panel,tint:selected ? tint:nil)
+            .background(selected ? tint.opacity(0.14):.panel,in:RoundedRectangle(cornerRadius:24,style:.continuous))
     }
-    /// A rounded, borderless button. Flat color on the white onboarding pages, glass inside the app.
+    /// A full-width button with the same shape as a tile.
+    func glassTile() -> some View {
+        self.padding(.horizontal,16).frame(maxWidth:.infinity,minHeight:48).soft(.panel)
+    }
+    /// A rounded, borderless button. Always glass inside the app. On the white onboarding pages, glass when tinted.
     func soft(_ light:Color,tint:Color? = nil,radius:CGFloat = 24) -> some View {
         modifier(Soft(light:light,tint:tint,radius:radius))
     }
@@ -77,6 +82,7 @@ private struct Soft:ViewModifier {
     let radius:CGFloat
     func body(content:Content) -> some View {
         if scheme == .dark { content.resetGlass(radius,tint:tint) }
+        else if tint != nil { content.resetGlass(radius,tint:light,strength:1) }
         else { content.background(light,in:RoundedRectangle(cornerRadius:radius,style:.continuous)) }
     }
 }
@@ -147,30 +153,68 @@ struct SceneSelector: View {
                 Button { selection = i } label: {
                     Text(options[i]).font(.label(14,.bold))
                         .multilineTextAlignment(.center)
-                        .foregroundStyle(selected ? Color.paper:Color.ash)
+                        .foregroundStyle(selected ? Color.ink:Color.ash)
                         .padding(.horizontal,5).padding(.vertical,7)
                         .frame(maxWidth:.infinity,minHeight:44)
                         .background {
                             if selected {
-                                RoundedRectangle(cornerRadius:20,style:.continuous).fill(scene.accent)
-                                    .padding(4).matchedGeometryEffect(id:"current",in:slide)
+                                Color.clear.resetGlass(20,tint:scene.accent).padding(4)
+                                    .matchedGeometryEffect(id:"current",in:slide)
                             }
                         }
                 }.buttonStyle(Press())
                     .accessibilityLabel(options[i]).accessibilityAddTraits(selected ? .isSelected:[])
             }
         }
-        .soft(.panel)
-        .animation(still ? nil:.snappy(duration:0.28),value:selection)
+        .background(Color.panel,in:RoundedRectangle(cornerRadius:24,style:.continuous))
+        .animation(still ? nil:.bouncy(duration:0.38),value:selection)
         .accessibilityElement(children:.contain).accessibilityLabel(label)
         .sensoryFeedback(.selection,trigger:selection)
     }
 }
 
+/// Neighboring glass buttons. They share one layer, and pieces named with `morph` flow out of
+/// and back into each other when they come and go. Keep `spacing` equal to the gap between them.
+struct GlassGroup<Content:View>:View {
+    var spacing:CGFloat = 8
+    @ViewBuilder let content:Content
+    var body:some View {
+        if #available(iOS 26.0,*) {
+            GlassEffectContainer(spacing:spacing) {content}
+        } else { content }
+    }
+}
+
 extension View {
-    @ViewBuilder func resetGlass(_ radius:CGFloat = 24,tint:Color? = nil) -> some View {
+    @ViewBuilder func morph(_ id:String,in space:Namespace.ID) -> some View {
+        if #available(iOS 26.0,*) { self.glassEffectID(id,in:space) } else { self }
+    }
+    /// The button a sheet grows out of, and the sheet itself.
+    @ViewBuilder func morphSource(_ id:String,in space:Namespace.ID) -> some View {
+        if #available(iOS 18.0,*) { self.matchedTransitionSource(id:id,in:space) } else { self }
+    }
+    @ViewBuilder func morphSheet(_ id:String,in space:Namespace.ID) -> some View {
+        if #available(iOS 18.0,*) { self.navigationTransition(.zoom(sourceID:id,in:space)) } else { self }
+    }
+    /// From iOS 26 the system draws sheets and bars in glass, so the app’s own backgrounds step aside.
+    @ViewBuilder func sheetSurface() -> some View {
+        if #available(iOS 26.0,*) { self } else { self.presentationBackground(Color.paper) }
+    }
+    @ViewBuilder func sceneBar(_ scene:Landscape) -> some View {
+        if #available(iOS 26.0,*) { self }
+        else { self.toolbarBackground(scene.sky,for:.navigationBar).toolbarBackground(.visible,for:.navigationBar) }
+    }
+    @ViewBuilder func bottomBar<Bar:View>(@ViewBuilder _ bar:()->Bar) -> some View {
+        if #available(iOS 26.0,*) { self.safeAreaBar(edge:.bottom) {bar()} }
+        else { self.safeAreaInset(edge:.bottom) {bar().background(Color.paper)} }
+    }
+    /// The tab bar folds into a small piece of glass while you read down a page.
+    @ViewBuilder func foldingTabs() -> some View {
+        if #available(iOS 26.0,*) { self.tabBarMinimizeBehavior(.onScrollDown) } else { self }
+    }
+    @ViewBuilder func resetGlass(_ radius:CGFloat = 24,tint:Color? = nil,strength:Double = 0.36) -> some View {
         let shape = RoundedRectangle(cornerRadius:radius,style:.continuous)
-        let wash = tint?.opacity(0.36)
+        let wash = tint?.opacity(strength)
         if #available(iOS 26.0,*) {
             self.glassEffect(.regular.tint(wash).interactive(),in:shape)
         } else {
