@@ -168,11 +168,11 @@ final class Painter {
             band(level>0.5 ? p.far:p.sun,x-15,y+3+level*88,3+rand()*39,1+rand()*3)
         }
     }
-    func paint(){
+    func paint(showDisc:Bool = true){
         band(p.sky,0,0,1000,700)
         starField()
         let d=p.disc
-        disk(p.sun,d.x,d.y,d.r)
+        if showDisc {disk(p.sun,d.x,d.y,d.r)}
         switch p.name {
         case "Dawn":
             birds(at:198,178,4)
@@ -255,6 +255,10 @@ final class Painter {
             fir(942,491,255,night)
         }
     }
+}
+
+try draw("BatterySky",1500,1050) { context in
+    Painter(context,scenes[0],seed:886).paint(showDisc:false)
 }
 
 for (index, palette) in scenes.enumerated() {

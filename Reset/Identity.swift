@@ -176,10 +176,11 @@ struct LandscapeArt: View {
     let scene: Landscape
     var framing: LandscapeFrame = .standard
     var animated = true
+    var artwork:String? = nil
     var body: some View {
         Color.clear.aspectRatio(1 / framing.height,contentMode:.fit)
             .overlay(alignment:.center) {
-                Image(scene.rawValue).resizable().scaledToFill()
+                Image(artwork ?? scene.rawValue).resizable().scaledToFill()
                     .overlay(alignment:.top) {
                         if animated {
                             GeometryReader { proxy in

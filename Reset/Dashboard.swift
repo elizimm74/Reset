@@ -51,7 +51,7 @@ struct Home: View {
         let score = store.done.reduce(0){$0+p.shares[$1]}
         return ScrollView(showsIndicators:false) {
             VStack(spacing:14) {
-                LandscapeArt(scene:scene,framing:.panorama)
+                LandscapeArt(scene:scene,framing:.panorama,artwork:"BatterySky")
                     .overlay(alignment:.top) {
                         HStack(spacing:6) {
                             Mark(size:23)
@@ -63,24 +63,19 @@ struct Home: View {
                                 Image(systemName:p.wakeAlarm == true ? "alarm.fill":"alarm").frame(width:44,height:44)
                             }.accessibilityLabel("Edit alarm and sounds").sheet(isPresented:$showAlarm){AlarmSettings(profile:p)}
                         }.padding(.leading,22).padding(.trailing,12)
-                        .overlay {
-                            Button {scoreDetails = true} label:{
-                                DailyBattery(score:score)
-                                    .frame(width:70,height:44).contentShape(Rectangle())
-                            }.accessibilityLabel("How your score works").accessibilityValue("\(score) percent charged")
-                        }
                     }
-                    .overlay(alignment:.bottom) {
+                    .overlay {
                         Button {scoreDetails = true} label:{
-                            VStack(spacing:0) {
-                                Text("DAY \(store.day)  ·  PROGRESS").small(12).tracking(1.2)
-                                Text("\(score)%").font(.display(58)).tracking(-2)
-                                    .contentTransition(.numericText()).lineLimit(1).minimumScaleFactor(0.7)
-                            }.foregroundStyle(.white).padding(.horizontal,20)
+                            DailyBattery(score:score)
                         }.accessibilityLabel("Daily reset, \(score) percent")
                         .accessibilityHint("How your daily score works")
                         .sheet(isPresented:$scoreDetails){ScoreBreakdown(profile:p,done:store.done)}
-                        .padding(.bottom,6)
+                        .offset(y:-8)
+                    }
+                    .overlay(alignment:.bottom) {
+                        Text("DAY \(store.day)  ·  \(store.done.count) OF 3 COMPLETE")
+                            .small(12).tracking(1.25).foregroundStyle(.white)
+                            .padding(.bottom,10)
                     }.padding(.horizontal,-18)
                 Button {
                     if let next {focus = next;tab = 2} else {tab = 3}
@@ -468,34 +463,58 @@ private struct DailyBattery: View {
     @State private var raised = false
     @State private var cheering = false
 
+    private let ink = Color(rgb:0x201c33)
+    private let shell = RoundedRectangle(cornerRadius:29,style:.continuous)
+    private let window = RoundedRectangle(cornerRadius:22,style:.continuous)
+
     var body: some View {
         ZStack {
-            Capsule().fill(.white).frame(width:4,height:13).offset(x:29)
-            RoundedRectangle(cornerRadius:10).fill(.white).frame(width:52,height:30)
-            ZStack(alignment:.leading) {
-                Color(rgb:0xe2dfec)
-                Color(rgb:0xa1e7ce)
-                    .frame(width:47 * CGFloat(score) / 100)
-                    .animation(still ? nil:.smooth(duration:0.48),value:score)
-            }.frame(width:47,height:25).clipShape(RoundedRectangle(cornerRadius:8))
             ForEach([-1,1],id:\.self) { side in
-                Capsule().fill(Color.night)
-                    .frame(width:blinking ? 6:4,height:blinking ? 2:7)
-                    .offset(x:CGFloat(side)*9,y:-1)
-                Ellipse().fill(Color(rgb:0xf4a7aa)).frame(width:6,height:3)
-                    .offset(x:CGFloat(side)*14,y:4)
+                let sign = CGFloat(side)
+                Image(systemName:"sparkle")
+                    .font(.system(size:side < 0 ? 16:20))
+                    .foregroundStyle(.white)
+                    .scaleEffect(cheering ? 1.4 : raised ? 1:0.78)
+                    .offset(x:sign*132,y:sign * -22)
+                Circle().fill(.white).frame(width:4,height:4)
+                    .offset(x:sign*119,y:sign * -38)
+                Capsule().fill(ink).frame(width:20,height:25)
+                    .overlay(Capsule().fill(Color(rgb:0xe9e6fc)).padding(3))
+                    .rotationEffect(.degrees(sign * (cheering ? -34:12)))
+                    .offset(x:sign*51,y:raised ? 51:48)
             }
-            Path { path in
-                path.move(to:CGPoint(x:0,y:0))
-                path.addQuadCurve(to:CGPoint(x:8,y:0),control:CGPoint(x:4,y:score == 100 ? 8:5))
-            }.stroke(Color.night,style:StrokeStyle(lineWidth:1.9,lineCap:.round))
-                .frame(width:8,height:5).offset(y:5)
+            RoundedRectangle(cornerRadius:9).fill(Color(rgb:0xd0cbe6))
+                .frame(width:21,height:42)
+                .overlay(RoundedRectangle(cornerRadius:9).stroke(ink,lineWidth:3))
+                .offset(x:104)
+            shell.fill(ink).frame(width:211,height:101).offset(y:4)
+            shell.fill(Color(rgb:0xc5bedf)).frame(width:205,height:96).offset(y:3)
+            shell.fill(.white).frame(width:205,height:94)
+            ZStack(alignment:.leading) {
+                Color(rgb:0xe6e3f4)
+                Color(rgb:0x95e8c7)
+                    .frame(width:191 * CGFloat(score) / 100)
+                    .animation(still ? nil:.smooth(duration:0.6),value:score)
+            }.frame(width:191,height:80).clipShape(window)
+            .overlay(window.stroke(ink.opacity(0.14),lineWidth:1.5))
+            .overlay(alignment:.topLeading) {
+                HStack(spacing:4) {
+                    Capsule().frame(width:25,height:4)
+                    Circle().frame(width:4,height:4)
+                }.foregroundStyle(.white.opacity(0.85)).offset(x:16,y:7)
+            }
+            face.offset(x:-55)
+            Text("\(score)%").font(.display(42)).tracking(-1.7)
+                .foregroundStyle(ink).lineLimit(1).minimumScaleFactor(0.55)
+                .frame(width:104).offset(x:33)
+                .contentTransition(.numericText())
+                .animation(still ? nil:.snappy,value:score)
         }
-        .frame(width:62,height:32)
-        .offset(x:-2)
-        .scaleEffect(cheering ? 1.12:1)
-        .rotationEffect(.degrees(cheering ? -8:0))
-        .offset(y:cheering ? -4 : raised ? -1.5:1.5)
+        .frame(width:284,height:124)
+        .offset(x:-4)
+        .scaleEffect(cheering ? 1.05:1)
+        .rotationEffect(.degrees(cheering ? -4:0))
+        .offset(y:cheering ? -7 : raised ? -3:2)
         .task(id:still) {
             raised = false
             blinking = false
@@ -515,6 +534,34 @@ private struct DailyBattery: View {
             withAnimation(.spring(duration:0.2)) {cheering = true}
             do {try await Task.sleep(for:.milliseconds(240))} catch {return}
             withAnimation(.spring(duration:0.38,bounce:0.45)) {cheering = false}
+        }
+    }
+
+    private var face: some View {
+        ZStack {
+            ForEach([-1,1],id:\.self) { side in
+                let sign = CGFloat(side)
+                Group {
+                    if score == 100 {
+                        Path { path in
+                            path.move(to:CGPoint(x:0,y:7))
+                            path.addQuadCurve(to:CGPoint(x:11,y:7),control:CGPoint(x:5.5,y:-6))
+                        }.stroke(ink,style:StrokeStyle(lineWidth:4,lineCap:.round))
+                    } else {
+                        Capsule().fill(ink)
+                            .overlay(alignment:.topLeading) {
+                                Circle().fill(.white).frame(width:3,height:3).padding(2)
+                            }.scaleEffect(y:blinking ? 0.13:1)
+                    }
+                }.frame(width:10,height:16).offset(x:sign*17,y:-3)
+                Ellipse().fill(Color(rgb:0xff9eac)).frame(width:12,height:6)
+                    .offset(x:sign*23,y:9)
+            }
+            Path { mouth in
+                mouth.move(to:CGPoint(x:0,y:0))
+                mouth.addQuadCurve(to:CGPoint(x:15,y:0),control:CGPoint(x:7.5,y:score == 100 ? 16:10))
+            }.stroke(ink,style:StrokeStyle(lineWidth:3.2,lineCap:.round))
+                .frame(width:15,height:9).offset(y:9)
         }
     }
 }
