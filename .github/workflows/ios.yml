@@ -1,5 +1,6 @@
 name: iOS
-# Builds Reset with Xcode 27 and runs its tests on an iPhone simulator.
+# Builds Reset and runs all its tests on an iPhone simulator, on iOS 27 and on iOS 26.
+# GitHub has few Xcode 27 Macs, so each version builds once and uses a single Mac.
 # Screenshots from the tests are kept as downloads for a week.
 on:
   workflow_dispatch:
@@ -9,45 +10,47 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: ios-${{ github.ref }}
+  group: ios-tests-${{ github.ref }}
   cancel-in-progress: true
 jobs:
   test:
-    runs-on: xcode-27
-    timeout-minutes: 40
+    name: iOS ${{ matrix.ios }}
+    runs-on: ${{ matrix.mac }}
+    timeout-minutes: 60
     strategy:
       fail-fast: false
       matrix:
         include:
-          - {name: unit, only: "-only-testing:ResetTests"}
-          - {name: full, only: "-only-testing:ResetUITests/Flow/testCompleteReset"}
-          - {name: focus, only: "-only-testing:ResetUITests/Flow/testCompactChallengesAndTimer -only-testing:ResetUITests/Flow/testStarterPlan"}
-          - {name: sounds, only: "-only-testing:ResetUITests/Flow/testSoundSelectionAndEditor -only-testing:ResetUITests/Flow/testNotebookAndGuidance -only-testing:ResetUITests/Flow/testTimeEstimate"}
+          - {ios: 27, mac: xcode-27}
+          - {ios: 26, mac: macos-26}
     steps:
       - uses: actions/checkout@v4
-      - name: Test ${{ matrix.name }}
+      - name: Start an iPhone
+        run: |
+          xcodebuild -version
+          PHONE=$(xcrun simctl list devices available -j | python3 -c "import json,sys; d=json.load(sys.stdin)['devices']; print([p['udid'] for k in sorted(d,reverse=True) if 'iOS-${{ matrix.ios }}' in k for p in d[k] if p['name'].startswith('iPhone') and 'Duo' not in p['name']][0])")
+          xcrun simctl list devices | grep "$PHONE"
+          echo "PHONE=$PHONE" >> "$GITHUB_ENV"
+          xcrun simctl boot "$PHONE"
+      - name: Build
         run: |
           set -o pipefail
-          xcodebuild -version
-          PHONE=$(xcrun simctl list devices available -j | python3 -c "import json,sys; d=json.load(sys.stdin)['devices']; print([p['udid'] for k in sorted(d) if 'iOS-27' in k for p in d[k] if p['name'].startswith('iPhone') and 'Duo' not in p['name']][0])")
-          xcrun simctl list devices | grep "$PHONE"
-          xcrun simctl boot "$PHONE" || true
+          xcodebuild build-for-testing -project Reset.xcodeproj -scheme Reset -destination "id=$PHONE" \
+            -derivedDataPath Build CODE_SIGNING_ALLOWED=NO | xcbeautify --quieter
+      - name: Test
+        run: |
+          set -o pipefail
           xcrun simctl bootstatus "$PHONE"
-          if [ "${{ matrix.name }}" = focus ]; then (xcrun simctl io "$PHONE" recordVideo --codec h264 -f run.mp4 & echo $! > video.pid); fi
-          status=0
-          xcodebuild test -project Reset.xcodeproj -scheme Reset -destination "id=$PHONE" -parallel-testing-enabled NO \
-            -resultBundlePath Test.xcresult CODE_SIGNING_ALLOWED=NO ${{ matrix.only }} | xcbeautify --quieter || status=$?
-          if [ -f video.pid ]; then pkill -INT -f recordVideo || true; sleep 5; fi
-          exit $status
+          xcodebuild test-without-building -project Reset.xcodeproj -scheme Reset -destination "id=$PHONE" \
+            -derivedDataPath Build -parallel-testing-enabled NO -resultBundlePath Test.xcresult | xcbeautify
       - name: Collect screenshots
         if: always()
         run: |
           mkdir -p shots
           xcrun xcresulttool export attachments --path Test.xcresult --output-path shots || true
-          if [ -f run.mp4 ]; then mv run.mp4 shots/; fi
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: shots-${{ matrix.name }}
+          name: shots-ios-${{ matrix.ios }}
           path: shots
           retention-days: 7

@@ -50,7 +50,7 @@ Glass is for controls. Lists, cards and other content stay flat. The helpers are
 
 ## Automatic builds
 
-`.github/workflows/ios.yml` builds the app with Xcode 27 on GitHub’s Mac runners and runs the unit and interface tests. Open a finished run under Actions to download its screenshots.
+`.github/workflows/ios.yml` builds the app on GitHub’s Mac runners and runs the unit and interface tests on iOS 27 and iOS 26. Open a finished run under Actions to download its screenshots.
 
 ## Typography
 
