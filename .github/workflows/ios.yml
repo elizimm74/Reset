@@ -28,7 +28,7 @@ jobs:
       - name: Start an iPhone
         run: |
           xcodebuild -version
-          PHONE=$(xcrun simctl list devices available -j | python3 -c "import json,sys; d=json.load(sys.stdin)['devices']; print([p['udid'] for k in sorted(d,reverse=True) if 'iOS-${{ matrix.ios }}' in k for p in d[k] if p['name'].startswith('iPhone') and 'Duo' not in p['name']][0])")
+          PHONE=$(xcrun simctl list devices available -j | python3 -c "import json,sys; d=json.load(sys.stdin)['devices']; print([p['udid'] for k in sorted(d,reverse=True) if 'iOS-${{ matrix.ios }}' in k for p in d[k] if p['name'].startswith('iPhone') and 'Duo' not in p['name'] and 'Max' not in p['name']][0])")
           xcrun simctl list devices | grep "$PHONE"
           echo "PHONE=$PHONE" >> "$GITHUB_ENV"
           xcrun simctl boot "$PHONE"
@@ -36,17 +36,40 @@ jobs:
         run: |
           set -o pipefail
           xcodebuild build-for-testing -project Reset.xcodeproj -scheme Reset -destination "id=$PHONE" \
-            -derivedDataPath Build CODE_SIGNING_ALLOWED=NO | xcbeautify --quieter
-      - name: Test
+            -derivedDataPath Build CODE_SIGN_IDENTITY=- DEVELOPMENT_TEAM= | xcbeautify --quieter
+      - name: Open the app
+        run: |
+          mkdir -p shots
+          xcrun simctl bootstatus "$PHONE"
+          APP=$(find Build/Build/Products -maxdepth 2 -name Reset.app | head -1)
+          xcrun simctl install "$PHONE" "$APP"
+          xcrun simctl launch "$PHONE" "$(plutil -extract CFBundleIdentifier raw "$APP/Info.plist")" -resetUITest
+          sleep 20
+          xcrun simctl io "$PHONE" screenshot shots/Launch.png
+      - name: Unit tests
         run: |
           set -o pipefail
-          xcrun simctl bootstatus "$PHONE"
           xcodebuild test-without-building -project Reset.xcodeproj -scheme Reset -destination "id=$PHONE" \
-            -derivedDataPath Build -parallel-testing-enabled NO -resultBundlePath Test.xcresult | xcbeautify
+            -derivedDataPath Build -parallel-testing-enabled NO -only-testing:ResetTests | xcbeautify
+      # The interface test runner sometimes stalls on a cold simulator before any test starts.
+      # Only that is tried again. A test that runs and fails is never repeated.
+      - name: Interface tests
+        if: always()
+        run: |
+          set -o pipefail
+          for try in 1 2 3; do
+            rm -rf Test.xcresult; status=0
+            xcodebuild test-without-building -project Reset.xcodeproj -scheme Reset -destination "id=$PHONE" \
+              -derivedDataPath Build -parallel-testing-enabled NO -only-testing:ResetUITests \
+              -collect-test-diagnostics never -resultBundlePath Test.xcresult 2>&1 | tee ui.log | xcbeautify || status=$?
+            grep -q "never finished bootstrapping" ui.log || exit $status
+            echo "The test runner did not start. Restarting the simulator."
+            xcrun simctl shutdown "$PHONE"; xcrun simctl boot "$PHONE"; xcrun simctl bootstatus "$PHONE"; sleep 30
+          done
+          exit $status
       - name: Collect screenshots
         if: always()
         run: |
-          mkdir -p shots
           xcrun xcresulttool export attachments --path Test.xcresult --output-path shots || true
       - uses: actions/upload-artifact@v4
         if: always()
