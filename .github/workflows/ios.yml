@@ -51,22 +51,24 @@ jobs:
           set -o pipefail
           xcodebuild test-without-building -project Reset.xcodeproj -scheme Reset -destination "id=$PHONE" \
             -derivedDataPath Build -parallel-testing-enabled NO -only-testing:ResetTests | xcbeautify
-      # The interface test runner sometimes stalls on a cold simulator before any test starts.
-      # Only that is tried again. A test that runs and fails is never repeated.
+      # A cold iOS 27 simulator opens the app, but the test runner cannot connect to it for several minutes.
+      # Repeat one short test until it connects. Its result does not count: the full suite below runs it again.
+      - name: Warm up the test runner
+        run: |
+          set -o pipefail
+          for try in 1 2 3 4 5; do
+            xcodebuild test-without-building -project Reset.xcodeproj -scheme Reset -destination "id=$PHONE" \
+              -derivedDataPath Build -parallel-testing-enabled NO -only-testing:ResetUITests/Flow/testStarterPlan \
+              -collect-test-diagnostics never 2>&1 | xcbeautify && break
+            echo "The test runner is not ready yet ($try)."; sleep 20
+          done
       - name: Interface tests
         if: always()
         run: |
           set -o pipefail
-          for try in 1 2 3; do
-            rm -rf Test.xcresult; status=0
-            xcodebuild test-without-building -project Reset.xcodeproj -scheme Reset -destination "id=$PHONE" \
-              -derivedDataPath Build -parallel-testing-enabled NO -only-testing:ResetUITests \
-              -collect-test-diagnostics never -resultBundlePath Test.xcresult 2>&1 | tee ui.log | xcbeautify || status=$?
-            grep -q "never finished bootstrapping" ui.log || exit $status
-            echo "The test runner did not start. Restarting the simulator."
-            xcrun simctl shutdown "$PHONE"; xcrun simctl boot "$PHONE"; xcrun simctl bootstatus "$PHONE"; sleep 30
-          done
-          exit $status
+          xcodebuild test-without-building -project Reset.xcodeproj -scheme Reset -destination "id=$PHONE" \
+            -derivedDataPath Build -parallel-testing-enabled NO -only-testing:ResetUITests \
+            -collect-test-diagnostics never -resultBundlePath Test.xcresult 2>&1 | xcbeautify
       - name: Collect screenshots
         if: always()
         run: |
