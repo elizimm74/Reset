@@ -37,15 +37,16 @@ struct Palette {
     var night = false
     var paper:Int {night ? 0x0d0e13:0xffffff}
 }
+// Daytime skies are white like the page. Clouds, snow and light take the pale tint instead.
 let scenes = [
-    Palette(name:"Dusk", sky:0xcfc4ff,glow:0xffffff,far:0xa9b4f5,mid:0x8a8fe6,close:0x7568d2,trees:0x5b46b8,mist:0xe9e5ff,light:345),
-    Palette(name:"Dawn", sky:0xffd3c4,glow:0xffffff,far:0xffae9c,mid:0xf58a7e,close:0xdc6a6c,trees:0xb84d5c,mist:0xffe9e3,light:652),
-    Palette(name:"Noon", sky:0xbfe6ff,glow:0xffffff,far:0x9bd3fa,mid:0x64acec,close:0x4a8cd8,trees:0x336db8,mist:0xe3f3ff,light:287),
-    Palette(name:"Tarn", sky:0xc4f0e6,glow:0xffffff,far:0x8fdcc8,mid:0x58c2a9,close:0x3aa592,trees:0x26806f,mist:0xe2f7f1,light:578),
-    Palette(name:"Ridge", sky:0xdcd2ff,glow:0xffffff,far:0xbfa9fb,mid:0x957fe8,close:0x7461d0,trees:0x5845ab,mist:0xefeaff,light:765),
-    Palette(name:"Coast", sky:0xc6dcff,glow:0xffffff,far:0x9dbcf8,mid:0x7698ee,close:0x5b7de0,trees:0x4059b8,mist:0xe6eeff,light:384),
-    Palette(name:"Grove", sky:0xd9f3cf,glow:0xffffff,far:0xb0e09b,mid:0x7fc97d,close:0x4fab69,trees:0x2f8455,mist:0xeaf8e4,light:257),
-    Palette(name:"BloomSky", sky:0xffd2ee,glow:0xffffff,far:0xfba8dc,mid:0xe07fc8,close:0xb562bd,trees:0x86479f,mist:0xffeaf7,light:521)
+    Palette(name:"Dusk", sky:0xffffff,glow:0xcfc4ff,far:0xa9b4f5,mid:0x8a8fe6,close:0x7568d2,trees:0x5b46b8,mist:0xe9e5ff,light:345),
+    Palette(name:"Dawn", sky:0xffffff,glow:0xffd3c4,far:0xffae9c,mid:0xf58a7e,close:0xdc6a6c,trees:0xb84d5c,mist:0xffe9e3,light:652),
+    Palette(name:"Noon", sky:0xffffff,glow:0xbfe6ff,far:0x9bd3fa,mid:0x64acec,close:0x4a8cd8,trees:0x336db8,mist:0xe3f3ff,light:287),
+    Palette(name:"Tarn", sky:0xffffff,glow:0xc4f0e6,far:0x8fdcc8,mid:0x58c2a9,close:0x3aa592,trees:0x26806f,mist:0xe2f7f1,light:578),
+    Palette(name:"Ridge", sky:0xffffff,glow:0xdcd2ff,far:0xbfa9fb,mid:0x957fe8,close:0x7461d0,trees:0x5845ab,mist:0xefeaff,light:765),
+    Palette(name:"Coast", sky:0xffffff,glow:0xc6dcff,far:0x9dbcf8,mid:0x7698ee,close:0x5b7de0,trees:0x4059b8,mist:0xe6eeff,light:384),
+    Palette(name:"Grove", sky:0xffffff,glow:0xd9f3cf,far:0xb0e09b,mid:0x7fc97d,close:0x4fab69,trees:0x2f8455,mist:0xeaf8e4,light:257),
+    Palette(name:"BloomSky", sky:0xffffff,glow:0xffd2ee,far:0xfba8dc,mid:0xe07fc8,close:0xb562bd,trees:0x86479f,mist:0xffeaf7,light:521)
 ]
 
 let nights = [

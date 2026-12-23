@@ -51,14 +51,14 @@ enum Landscape: String, CaseIterable {
     // Match the flat top edge of each illustrated asset under the status bar.
     var sky: Color {
         switch self {
-        case .dusk: .pair(0xcfc4ff,0x322052)
-        case .dawn: .pair(0xffd3c4,0x60294f)
-        case .glacier: .pair(0xbfe6ff,0x164165)
-        case .lake: .pair(0xc4f0e6,0x0b403e)
-        case .summit: .pair(0xdcd2ff,0x392761)
-        case .coast: .pair(0xc6dcff,0x1c285d)
-        case .forest: .pair(0xd9f3cf,0x233f36)
-        case .bloom: .pair(0xffd2ee,0x502553)
+        case .dusk: .pair(0xffffff,0x322052)
+        case .dawn: .pair(0xffffff,0x60294f)
+        case .glacier: .pair(0xffffff,0x164165)
+        case .lake: .pair(0xffffff,0x0b403e)
+        case .summit: .pair(0xffffff,0x392761)
+        case .coast: .pair(0xffffff,0x1c285d)
+        case .forest: .pair(0xffffff,0x233f36)
+        case .bloom: .pair(0xffffff,0x502553)
         }
     }
 

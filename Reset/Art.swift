@@ -1,8 +1,8 @@
 import SwiftUI
 
 extension Color {
-    /// The whole app, onboarding included, uses the second (night) color of each pair.
-    /// The app is locked to dark in Reset.swift and the project settings.
+    /// The whole app, onboarding included, uses the first color of each pair on a white page.
+    /// The app is locked to light in Reset.swift and the project settings.
     static func pair(_ light:Int,_ dark:Int) -> Color {
         Color(uiColor:UIColor { traits in UIColor(Color(rgb:traits.userInterfaceStyle == .dark ? dark:light)) })
     }
@@ -71,7 +71,7 @@ extension View {
     func glassTile() -> some View {
         self.padding(.horizontal,16).frame(maxWidth:.infinity,minHeight:48).soft(.panel)
     }
-    /// A rounded, borderless button. Glass on the night pages; the light color is the fallback for a light appearance.
+    /// A rounded, borderless button. Glass everywhere, washed with `light` on the white pages.
     func soft(_ light:Color,tint:Color? = nil,radius:CGFloat = 24) -> some View {
         modifier(Soft(light:light,tint:tint,radius:radius))
     }
@@ -83,8 +83,7 @@ private struct Soft:ViewModifier {
     let radius:CGFloat
     func body(content:Content) -> some View {
         if scheme == .dark { content.resetGlass(radius,tint:tint) }
-        else if tint != nil { content.resetGlass(radius,tint:light,strength:1) }
-        else { content.background(light,in:RoundedRectangle(cornerRadius:radius,style:.continuous)) }
+        else { content.resetGlass(radius,tint:light,strength:1) }
     }
 }
 struct Action: View {

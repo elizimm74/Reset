@@ -283,7 +283,7 @@ struct WeekInvite:View {
                 }
             }
         }.multilineTextAlignment(.center).task(id:days) {
-            let renderer = ImageRenderer(content:card(export:true).frame(width:328).padding(16).background(Color.paper).environment(\.colorScheme,.dark))
+            let renderer = ImageRenderer(content:card(export:true).frame(width:328).padding(16).background(Color.paper).environment(\.colorScheme,.light))
             renderer.scale = 3
             if let output = renderer.uiImage {image = Image(uiImage:output)}
         }

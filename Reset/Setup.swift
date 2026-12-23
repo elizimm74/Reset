@@ -165,7 +165,7 @@ struct Setup: View {
             }.accessibilityLabel("Back")
             GeometryReader { g in
                 ZStack(alignment:.leading) {
-                    RoundedRectangle(cornerRadius:3).fill(Color.paper.opacity(0.7))
+                    RoundedRectangle(cornerRadius:3).fill(Color.line)
                     RoundedRectangle(cornerRadius:3).fill(landscape.accent)
                         .frame(width:g.size.width*CGFloat(page.rawValue)/CGFloat(Page.allCases.count-1))
                 }
@@ -292,5 +292,5 @@ struct FlowChips: View {
 }
 
 #Preview("Onboarding") {
-    Setup().environmentObject(Store(defaults:UserDefaults(suiteName:"reset.previews.setup")!)).font(.label(16,.medium)).preferredColorScheme(.dark)
+    Setup().environmentObject(Store(defaults:UserDefaults(suiteName:"reset.previews.setup")!)).font(.label(16,.medium)).preferredColorScheme(.light)
 }

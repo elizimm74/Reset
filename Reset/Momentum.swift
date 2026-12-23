@@ -124,7 +124,7 @@ struct ChallengeDeck:View {
                                     }.foregroundStyle(done ? Color.leaf:hues[index])
                                     Text(c.title).font(.label(13,.semibold)).multilineTextAlignment(.center).fixedSize(horizontal:false,vertical:true)
                                 }.padding(11).frame(maxWidth:.infinity,minHeight:104)
-                                    .foregroundStyle(Color.ink).resetGlass(tint:done ? .leaf:nil)
+                                    .foregroundStyle(Color.ink).resetGlass(tint:done ? .mintWash:nil,strength:1)
                             }.morph(c.id,in:glass).accessibilityIdentifier("challenge-\(c.id)")
                         }
                     }
