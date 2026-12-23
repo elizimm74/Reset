@@ -51,26 +51,22 @@ enum Landscape: String, CaseIterable {
     // Match the flat top edge of each illustrated asset under the status bar.
     var sky: Color {
         switch self {
-        case .dusk: Color(rgb:0x322052)
-        case .dawn: Color(rgb:0x60294f)
-        case .glacier: Color(rgb:0x164165)
-        case .lake: Color(rgb:0x0b403e)
-        case .summit: Color(rgb:0x392761)
-        case .coast: Color(rgb:0x1c285d)
-        case .forest: Color(rgb:0x233f36)
-        case .bloom: Color(rgb:0x502553)
+        case .dusk: .pair(0xffffff,0x322052)
+        case .dawn: .pair(0xffffff,0x60294f)
+        case .glacier: .pair(0xffffff,0x164165)
+        case .lake: .pair(0xffffff,0x0b403e)
+        case .summit: .pair(0xffffff,0x392761)
+        case .coast: .pair(0xffffff,0x1c285d)
+        case .forest: .pair(0xffffff,0x233f36)
+        case .bloom: .pair(0xffffff,0x502553)
         }
     }
 
     var accent: Color {
         switch self {
-        case .dusk,.summit: .violet
-        case .dawn: Color(rgb:0xffacce)
-        case .glacier: .blueInk
-        case .lake: .leaf
-        case .coast: Color(rgb:0xaabdff)
-        case .forest: Color(rgb:0xc2f69a)
-        case .bloom: Color(rgb:0xffaaed)
+        case .dawn: .coral
+        case .lake,.forest: .leaf
+        default: .violet
         }
     }
 
@@ -105,38 +101,18 @@ extension EnvironmentValues {
     }
 }
 
-struct NightSky: View {
-    @Environment(\.accessibilityReduceMotion) private var still
-    @State private var shining = false
-    var body: some View {
-        Canvas { context, size in
-            for (x,y,length) in [(0.11,0.53,5.0),(0.83,0.65,4.0),(0.73,0.15,3.0),(0.31,0.22,2.0),(0.94,0.28,2.0)] {
-                var star = Path()
-                let center = CGPoint(x:x*size.width,y:y*size.height)
-                star.move(to: CGPoint(x:center.x,y:center.y-length))
-                for (dx,dy) in [(0.68,0.0),(0.0,1.0),(-0.68,0.0),(0.0,-1.0)] {
-                    star.addQuadCurve(to: CGPoint(x:center.x+dx*length,y:center.y+dy*length), control:center)
-                }
-                context.fill(star,with:.color(.white))
-            }
-        }
-        .opacity(shining || still ? 0.95 : 0.42)
-        .onAppear {
-            if !still { withAnimation(.easeInOut(duration:2.6).repeatForever()) { shining = true } }
-        }
-        .accessibilityHidden(true).allowsHitTesting(false)
-    }
-}
-
 // The sky and its illustration share a single flat color at their seam.
 extension View {
-    func landscapeTop(_ scene: Landscape, saturation:Double = 1) -> some View {
+    func landscapeTop(_ scene: Landscape) -> some View {
         background(alignment:.top) {
-            scene.sky.saturation(saturation).ignoresSafeArea(edges:.top).frame(height:2)
+            scene.sky.ignoresSafeArea(edges:.top).frame(height:2)
         }
-        .background(Color.night)
+        .background(Color.paper)
         .overlay(alignment:.bottom) {
-            Color.night.ignoresSafeArea(edges:.bottom).frame(height:1).allowsHitTesting(false)
+            // Glass bars need the page moving behind them. Older bars get a clean edge.
+            if #unavailable(iOS 26.0) {
+                Color.paper.ignoresSafeArea(edges:.bottom).frame(height:1).allowsHitTesting(false)
+            }
         }
     }
 }
@@ -144,41 +120,41 @@ extension View {
 enum LandscapeFrame {
     case compact, standard, featured
 
-    var height:CGFloat {
+    // How much of the artwork to show, as fractions of its width. Every scene ends on the page color.
+    var top:CGFloat {
         switch self {
-        case .compact: 0.37
-        case .standard: 0.45
-        case .featured: 0.55
+        case .compact: 0.19
+        case .standard: 0.125
+        case .featured: 0.05
         }
     }
-
-    var textStart:CGFloat {
-        switch self {
-        case .compact: 0.20
-        case .standard: 0.27
-        case .featured: 0.30
-        }
-    }
+    static let bottom:CGFloat = 0.615
+    var height:CGFloat {Self.bottom-top}
 }
 
-// Crop a strip of sky on dense pages, or zoom the scene on a featured page.
-// Keeping the aspect ratio of the artwork intact keeps every moon round.
 struct LandscapeArt: View {
     let scene: Landscape
     var framing: LandscapeFrame = .standard
-    var animated = true
+    var tor:Double? = nil
     var body: some View {
         Color.clear.aspectRatio(1 / framing.height,contentMode:.fit)
-            .overlay(alignment:.center) {
-                Image(scene.rawValue).resizable().scaledToFill()
-                    .overlay(alignment:.top) {
-                        if animated {
-                            GeometryReader { proxy in
-                                NightSky().frame(height:proxy.size.height*0.235)
-                            }
-                        }
+            .overlay {
+                GeometryReader { g in
+                    let w = g.size.width
+                    Image(scene.rawValue).resizable().frame(width:w,height:w*0.7).offset(y:-framing.top*w)
+                        .accessibilityHidden(true).allowsHitTesting(false)
+                }.clipped()
+            }
+            .overlay(alignment:.bottom) {
+                if let tor {
+                    GeometryReader { g in
+                        let height = g.size.width*0.45
+                        // Tor’s feet rest on the last hill in the middle of the scene.
+                        Tor(charge:tor).frame(height:height)
+                            .position(x:g.size.width/2,y:g.size.height-g.size.width*0.02-height/2)
                     }
-            }.clipped().allowsHitTesting(false).accessibilityHidden(true)
+                }
+            }
     }
 }
 
@@ -188,14 +164,13 @@ struct WelcomePoster: View {
         VStack(spacing:0) {
             Mark(size:30).padding(.top,compact ? 10:22).padding(.bottom,compact ? 0:12)
                 .frame(maxWidth:.infinity).background(Landscape.dusk.sky.ignoresSafeArea(edges:.top))
-            LandscapeArt(scene:.dusk,framing:compact ? .standard:.featured)
+            LandscapeArt(scene:.dusk,framing:compact ? .standard:.featured,tor:60)
             VStack(spacing:-3) {
                 Text("Less scrolling.")
                 Text("More living.").foregroundStyle(Color.violet)
             }
             .font(.display(compact ? 38:46)).tracking(-1.25)
-            .lineLimit(1).minimumScaleFactor(0.68).padding(.horizontal,16)
-            .padding(.top,compact ? -46:-66)
+            .lineLimit(1).minimumScaleFactor(0.68).padding(.horizontal,16).padding(.top,14)
             .accessibilityElement(children:.combine)
         }
     }

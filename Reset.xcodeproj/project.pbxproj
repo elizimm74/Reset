@@ -31,6 +31,8 @@
 		9A68837774182C445F011A2E /* Pulse.wav in Resources */ = {isa = PBXBuildFile; fileRef = 8A6AA4373E8BED51CA71873E /* Pulse.wav */; };
 		9F1D8C92E0D2808BA2023A43 /* Dashboard.swift in Sources */ = {isa = PBXBuildFile; fileRef = 754D06B6DBCDCFC836816B0B /* Dashboard.swift */; };
 		A8C1690D29E32EEE2D72DCF2 /* Momentum.swift in Sources */ = {isa = PBXBuildFile; fileRef = B524D07B54CD8589143EABEB /* Momentum.swift */; };
+		7015B0AF3C2D4E5F96A81201 /* Tor.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7015B0AF3C2D4E5F96A81202 /* Tor.swift */; };
+		C4A26E0D51B94F3E8A7D1101 /* Charge.swift in Sources */ = {isa = PBXBuildFile; fileRef = C4A26E0D51B94F3E8A7D1102 /* Charge.swift */; };
 		AD7A8C4947CF6C58CC03A33B /* TimerWidget.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 2B0071205944CFF80614B6B0 /* TimerWidget.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		AE1A83F130F5F72BE7A8D18A /* AudioImportTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = CAFE7555C7914D8F2D7BD50B /* AudioImportTests.swift */; };
 		C4CD5E261CCB526B0AD0138B /* Home.swift in Sources */ = {isa = PBXBuildFile; fileRef = AD7CA0BDAA654178E481D06F /* Home.swift */; };
@@ -102,6 +104,8 @@
 		A4FF5F81A051681FBA173904 /* Flow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Flow.swift; sourceTree = "<group>"; };
 		AD7CA0BDAA654178E481D06F /* Home.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Home.swift; sourceTree = "<group>"; };
 		B524D07B54CD8589143EABEB /* Momentum.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Momentum.swift; sourceTree = "<group>"; };
+		7015B0AF3C2D4E5F96A81202 /* Tor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Tor.swift; sourceTree = "<group>"; };
+		C4A26E0D51B94F3E8A7D1102 /* Charge.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Charge.swift; sourceTree = "<group>"; };
 		B5834B4BA989DE10B6D6BCE7 /* Questions.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Questions.swift; sourceTree = "<group>"; };
 		C1C850014CAB1DB7949F271F /* bricolagegrotesque.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = bricolagegrotesque.ttf; sourceTree = "<group>"; };
 		C35A509E3F0162C53ABCF03D /* ResetUITests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = ResetUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -183,6 +187,8 @@
 				DE7AEDBF8B349D371CEAB921 /* Identity.swift */,
 				2D4EBF6B8B60F95B508E7F63 /* LiveTimer.swift */,
 				B524D07B54CD8589143EABEB /* Momentum.swift */,
+				7015B0AF3C2D4E5F96A81202 /* Tor.swift */,
+				C4A26E0D51B94F3E8A7D1102 /* Charge.swift */,
 				746FBC9DE135F20BD1701BF6 /* Orbit.wav */,
 				7D6671765B83E1657CCE0756 /* Planning.swift */,
 				8A6AA4373E8BED51CA71873E /* Pulse.wav */,
@@ -385,6 +391,8 @@
 				63F0E23460D9CD95103165B4 /* Identity.swift in Sources */,
 				C961D2F012233CF6CAE6F63B /* LiveTimer.swift in Sources */,
 				A8C1690D29E32EEE2D72DCF2 /* Momentum.swift in Sources */,
+				7015B0AF3C2D4E5F96A81201 /* Tor.swift in Sources */,
+				C4A26E0D51B94F3E8A7D1101 /* Charge.swift in Sources */,
 				4FC0E4052CD6FC84BE88950B /* Planning.swift in Sources */,
 				24534DACF91134E1FEA40488 /* Questions.swift in Sources */,
 				902A7A42745476D8C80482CB /* Reset.swift in Sources */,
@@ -463,7 +471,7 @@
 				INFOPLIST_KEY_NSAlarmKitUsageDescription = "Reset uses alarms to wake you at your chosen daily start time.";
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations = UIInterfaceOrientationPortrait;
-				INFOPLIST_KEY_UIUserInterfaceStyle = Dark;
+				INFOPLIST_KEY_UIUserInterfaceStyle = Light;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
@@ -676,7 +684,7 @@
 				INFOPLIST_KEY_NSAlarmKitUsageDescription = "Reset uses alarms to wake you at your chosen daily start time.";
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations = UIInterfaceOrientationPortrait;
-				INFOPLIST_KEY_UIUserInterfaceStyle = Dark;
+				INFOPLIST_KEY_UIUserInterfaceStyle = Light;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",

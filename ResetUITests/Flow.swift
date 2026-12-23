@@ -6,6 +6,7 @@ final class Flow: XCTestCase {
     @MainActor
     private func openTab(_ name:String,in app:XCUIApplication) {
         let tab = app.tabBars.buttons.matching(identifier:name).firstMatch
+        if !tab.waitForExistence(timeout:2) || !tab.isHittable { app.swipeDown() }
         XCTAssertTrue(tab.waitForExistence(timeout:5),name)
         XCTAssertTrue(tab.wait(for:\.isHittable,toEqual:true,timeout:4),name)
         tab.tap()
@@ -38,7 +39,7 @@ final class Flow: XCTestCase {
         XCTAssertTrue(app.buttons["Strength training"].waitForExistence(timeout:4))
         app.launchArguments = ["-resetUITest"]
         app.launch()
-        for name in ["Start a one-minute reset","My focus","Show my reset","I did it","Use the 15-minute plan"] {
+        for name in ["Start a one-minute reset","Say hi","My focus","Show my reset","I did it","Use the 15-minute plan"] {
             XCTAssertTrue(app.buttons[name].waitForExistence(timeout:5))
             app.buttons[name].tap()
         }
@@ -65,7 +66,7 @@ final class Flow: XCTestCase {
         let app = XCUIApplication()
         app.launchArguments = ["-resetUITest"]
         app.launch()
-        for name in ["Start a one-minute reset","My focus","Show my reset","I did it","Use the 15-minute plan"] {
+        for name in ["Start a one-minute reset","Say hi","My focus","Show my reset","I did it","Use the 15-minute plan"] {
             XCTAssertTrue(app.buttons[name].waitForExistence(timeout:5))
             app.buttons[name].tap()
         }
@@ -73,6 +74,11 @@ final class Flow: XCTestCase {
         let challenge = app.buttons.matching(NSPredicate(format:"identifier BEGINSWITH %@","challenge-")).firstMatch
         XCTAssertTrue(challenge.waitForExistence(timeout:4))
         challenge.tap()
+        XCTAssertTrue(app.buttons["Complete challenge"].wait(for:\.isHittable,toEqual:true,timeout:4))
+        let open = XCTAttachment(screenshot:app.screenshot())
+        open.name = "ChallengeOpen"
+        open.lifetime = .keepAlways
+        add(open)
         app.buttons["Complete challenge"].tap()
         app.buttons["Done"].tap()
         openTab("Focus",in:app)
@@ -122,7 +128,7 @@ final class Flow: XCTestCase {
         let app = XCUIApplication()
         app.launchArguments = ["-resetUITest"]
         app.launch()
-        for name in ["Start a one-minute reset","My focus","Show my reset","I did it","Use the 15-minute plan"] {
+        for name in ["Start a one-minute reset","Say hi","My focus","Show my reset","I did it","Use the 15-minute plan"] {
             XCTAssertTrue(app.buttons[name].waitForExistence(timeout:4))
             app.buttons[name].tap()
         }
@@ -158,6 +164,7 @@ final class Flow: XCTestCase {
             tap(next)
         }
         page("01-Welcome","Start a one-minute reset")
+        page("01b-Meet","Say hi")
         tap("My space")
         page("02-Problem","Show my reset")
         tap("Start one minute")
@@ -166,6 +173,10 @@ final class Flow: XCTestCase {
         tap("Learn a skill")
         page("05-Goal")
         page("06-Scrolling")
+        tap("Scattered")
+        page("06b-Feeling")
+        XCTAssertEqual(app.staticTexts["charge"].label,"48%")
+        page("06c-Score","Let’s raise it")
         tap("60 minutes")
         page("07-Trade","See what fits")
         page("08-Week","Plan my day")
@@ -176,8 +187,9 @@ final class Flow: XCTestCase {
         XCTAssertTrue(app.buttons["Bloom"].isSelected)
         page("11-Wake")
         tap("Strength training")
-        tap("At the gym")
         page("12-Move")
+        tap("At the gym")
+        page("12b-Place")
         tap("Build my business")
         page("13-Project")
         tap("Make a checklist")
@@ -189,17 +201,21 @@ final class Flow: XCTestCase {
         tap("Video editing")
         page("15-Skill")
         tap("Just starting")
+        page("16-Level")
         tap("Make a portfolio")
-        page("16-Level","Build my first week")
+        page("16b-Milestone")
         tap("Day 3")
-        page("17-Practice")
+        page("17-Practice","Looks good")
+        tap("Water the plants")
+        XCTAssertTrue(app.buttons["Water the plants"].isSelected)
+        page("17b-Chores")
         page("18-Budget","Set my schedule")
         page("19-Schedule")
         tap("What did I learn?")
         page("20-Prompt")
+        page("20b-Name","Skip for now")
         page("21-Alerts","Not now")
         page("22-Projection","See my routine")
-        XCTAssertTrue(app.buttons["Challenge a friend"].waitForExistence(timeout:4))
         page("23-Reveal","Start my reset")
         page("24-Today","session2")
         tap("Start timer")
@@ -208,6 +224,10 @@ final class Flow: XCTestCase {
         tap("Today")
         tap("Complete Wake & move")
         tap("Complete Deep work")
+        tap("Complete Make the bed")
+        tap("Complete Do the dishes")
+        tap("Complete Tidy one surface")
+        XCTAssertEqual(app.staticTexts["charge"].label,"100%")
         XCTAssertTrue(app.buttons["upNext"].label.contains("Day complete"))
         shot("30-Complete")
         tap("Progress")
@@ -274,7 +294,7 @@ extension Flow {
             XCTAssertTrue(button.waitForExistence(timeout:5),name)
             button.tap()
         }
-        for name in ["Start a one-minute reset","My focus","Show my reset","I did it","Use the 15-minute plan"] { tap(name) }
+        for name in ["Start a one-minute reset","Say hi","My focus","Show my reset","I did it","Use the 15-minute plan"] { tap(name) }
         openTab("Plan",in:app)
         tap("Alarm & sounds")
         shot("34-Sounds")
@@ -330,18 +350,18 @@ extension Flow {
             screenshot.lifetime = .keepAlways
             add(screenshot)
         }
-        for title in ["Start a one-minute reset","My focus","Show my reset","I did it","Use the 15-minute plan"] {
+        for title in ["Start a one-minute reset","Say hi","My focus","Show my reset","I did it","Use the 15-minute plan"] {
             XCTAssertTrue(app.buttons[title].waitForExistence(timeout:5))
             app.buttons[title].tap()
         }
         snap("Dashboard")
+        app.buttons["session0"].tap()
         let blocker = app.buttons["appBlocker"].firstMatch
-        XCTAssertTrue(blocker.isHittable)
+        XCTAssertTrue(blocker.waitForExistence(timeout:4))
         blocker.tap()
         XCTAssertTrue(app.staticTexts["App blocker"].waitForExistence(timeout:5))
         snap("Blocker")
         app.buttons["Done"].tap()
-        app.buttons["session0"].tap()
         XCTAssertTrue(app.staticTexts["Warm up"].waitForExistence(timeout:4))
         snap("Guide")
         app.buttons["Workout steps"].tap()

@@ -8,7 +8,7 @@ enum Goal: String, CaseIterable, Codable {
         switch self { case .body,.energy: 0; case .work,.study,.business,.career: 1; case .skill,.creative: 2; case .routine: nil }
     }
     var icon: String {
-        switch self { case .business:"storefront"; case .creative:"paintpalette"; case .energy:"figure.walk"; case .career:"person.crop.circle"; case .body: "dumbbell"; case .work: "briefcase"; case .study: "book"; case .skill: "hammer"; case .routine: "repeat" }
+        switch self { case .business:"storefront"; case .creative:"paintpalette"; case .energy:"figure.walk"; case .career:"person.crop.square"; case .body: "dumbbell"; case .work: "briefcase"; case .study: "book"; case .skill: "hammer"; case .routine: "repeat" }
     }
     var focus: [String] {
         switch self {
@@ -65,6 +65,8 @@ enum Move: String, CaseIterable, Codable {
 }
 
 struct Profile: Codable, Equatable {
+    var feeling: String?
+    var chores: [String]?
     var tone: Tone?
     var customSoundID: UUID?
     var wakeAlarm: Bool?
@@ -154,6 +156,7 @@ struct Entry: Codable {
 struct StateData: Codable {
     var sounds: [ImportedSound]?
     var challengeStart:Date?
+    var chores: [String:Set<String>]?
     var challenges: [String:Set<String>]?
     var entries: [String:Entry]?
     var tasks: [String:[Extra]]?
@@ -197,9 +200,10 @@ class Store: ObservableObject {
         self.defaults = defaults
         liveEnabled = defaults === UserDefaults.standard || ProcessInfo.processInfo.arguments.contains("-resetUITest")
         data = (try? JSONDecoder().decode(StateData.self,from: defaults.data(forKey:key) ?? Data())) ?? StateData()
-        if data.version != 3 {
+        // Setup pages were renumbered in version 4, so an unfinished setup starts over.
+        if data.version != 4 {
             data.page = 0
-            data.version = 3
+            data.version = 4
             defaults.set(try? JSONEncoder().encode(data),forKey:key)
         }
         refresh()
@@ -332,8 +336,8 @@ struct ResetApp: App {
         let d = test ? UserDefaults(suiteName:"reset.uitests")! : .standard
         if test { d.removePersistentDomain(forName:"reset.uitests") }
         let store = Store(defaults:d)
-        if test && ProcessInfo.processInfo.arguments.contains("-testTimeEstimate") {store.data.page = 5}
-        if test && ProcessInfo.processInfo.arguments.contains("-testWakeSetup") {store.data.page = 10}
+        if test && ProcessInfo.processInfo.arguments.contains("-testTimeEstimate") {store.data.page = Setup.Page.scrolling.rawValue}
+        if test && ProcessInfo.processInfo.arguments.contains("-testWakeSetup") {store.data.page = Setup.Page.wake.rawValue}
         if ProcessInfo.processInfo.arguments.contains("-showResetSetup"), var current = store.data.active {
             current.wantsAlerts = store.data.reminders
             store.data.draft = current
@@ -348,11 +352,11 @@ struct ResetApp: App {
                 if store.data.active != nil { Home() }
                 else { Setup() }
             }
-            .background(Color.night.ignoresSafeArea())
+            .background(Color.paper.ignoresSafeArea())
             .font(.label(16,.medium))
             .environmentObject(store)
-            .preferredColorScheme(.dark)
-            .tint(.white)
+            .preferredColorScheme(.light)
+            .tint(.violet)
             .onChange(of:scene) { if scene == .active { store.refresh();store.syncLiveTimer() } }
             .onReceive(NotificationCenter.default.publisher(for:.NSCalendarDayChanged)) { _ in store.refresh() }
         }

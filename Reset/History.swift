@@ -18,7 +18,7 @@ struct History: View {
         let end = cal.date(byAdding:.day,value:-offset*28,to:store.today)!
         let start = cal.date(byAdding:.day,value:-27,to:end)!
         return VStack(spacing:16) {
-            MountainHeader(scene:scene,caption:"Day \(store.day)",title:"Progress").padding(.horizontal,-18)
+            MountainHeader(scene:scene,caption:"Day \(store.day)",title:"Progress",framing:.compact).padding(.horizontal,-18)
             SceneSelector(label:"Progress view",options:["Week","Calendar","Challenge"],scene:scene,selection:$page)
             if page == 0 {
                 WeeklyInsight()
@@ -26,11 +26,9 @@ struct History: View {
                 WeekInvite(profile:store.profile,tracking:true)
             } else {
                 HStack {
-                    Button {offset += 1; selected = cal.date(byAdding:.day,value:-1,to:start)!} label: {Image(systemName:"chevron.left").frame(width:38,height:44)}.disabled(start <= store.data.start)
-                    Spacer()
-                    Text(start.formatted(.dateTime.month().day())+" – "+end.formatted(.dateTime.month().day())).font(.label(16,.semibold))
-                    Spacer()
-                    Button {offset -= 1; selected = cal.date(byAdding:.day,value:28,to:end)!} label: {Image(systemName:"chevron.right").frame(width:38,height:44)}.disabled(offset == 0)
+                    Button {offset += 1; selected = cal.date(byAdding:.day,value:-1,to:start)!} label: {Image(systemName:"chevron.left").frame(width:44,height:44)}.accessibilityLabel("Earlier").disabled(start <= store.data.start)
+                    Text(start.formatted(.dateTime.month().day())+" – "+end.formatted(.dateTime.month().day())).font(.label(16,.semibold)).frame(maxWidth:.infinity)
+                    Button {offset -= 1; selected = cal.date(byAdding:.day,value:28,to:end)!} label: {Image(systemName:"chevron.right").frame(width:44,height:44)}.accessibilityLabel("Later").disabled(offset == 0)
                 }
                 LazyVGrid(columns:Array(repeating:GridItem(.flexible(),spacing:5),count:7),spacing:8) {
                     ForEach(0..<28,id:\.self) { i in
@@ -41,7 +39,7 @@ struct History: View {
                             VStack(spacing:6) {
                                 Text("\(cal.component(.day,from:d))").font(.label(15,.medium))
                                 HStack(spacing:3) {
-                                    ForEach(0..<3) { j in Circle().fill(done.contains(j) ? hues[j]:.line).frame(width:5,height:5) }
+                                    ForEach(0..<3) { j in RoundedRectangle(cornerRadius:1.5).fill(done.contains(j) ? hues[j]:.line).frame(width:6,height:6) }
                                 }
                             }.frame(maxWidth:.infinity,minHeight:48).background(key == selectedDay ? scene.accent.opacity(0.17):Color.panel,in:RoundedRectangle(cornerRadius:10)).foregroundStyle(key == selectedDay ? scene.accent:.ink)
 
@@ -50,17 +48,21 @@ struct History: View {
                 }
                 Text(selected.formatted(date:.long,time:.omitted)).font(.label(16,.bold)).id(selectedDay).transition(.push(from:.trailing))
                 if let record {
+                    Text("Tor reached \(store.charge(for:selectedDay))%").font(.label(16)).foregroundStyle(Color.ash)
                     ForEach(record.profile.order,id:\.self) { i in
                         HStack {
-                            Image(systemName:record.done.contains(i) ? "checkmark.circle.fill":"circle").foregroundStyle(hues[i])
-                            Text(record.profile.titles[i])
-                            Spacer()
-                            Text("\(record.profile.lengths[i]) min").foregroundStyle(Color.ash)
-                        }
+                            Image(systemName:record.done.contains(i) ? "checkmark.square.fill":"square").foregroundStyle(hues[i])
+                            Text("\(record.profile.titles[i]), \(record.profile.lengths[i]) min")
+                        }.accessibilityElement(children:.combine).accessibilityValue(record.done.contains(i) ? "Done":"Not done")
                     }
                 } else { Text("No activities logged.").foregroundStyle(Color.ash) }
-                Text("Plan minutes count the scheduled length of each completed activity.").font(.label(13)).foregroundStyle(Color.ash)
             }
         }.foregroundStyle(Color.ink)
     }
+}
+
+#Preview("Progress") {
+    let store = Store(defaults:UserDefaults(suiteName:"reset.previews")!)
+    if store.data.active == nil {store.commit(Profile())}
+    return History().environmentObject(store).multilineTextAlignment(.center).font(.label(16,.medium))
 }

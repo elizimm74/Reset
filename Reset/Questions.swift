@@ -1,9 +1,9 @@
 import SwiftUI
 
 extension Setup {
-    @ViewBuilder var discover:some View {
-        switch step {
-        case 1:
+    @ViewBuilder var hello:some View {
+        switch page {
+        case .problem:
             heading("What needs a reset right now?","Pick one. We’ll give you something you can do in a minute.")
             LazyVGrid(columns:[GridItem(.flexible()),GridItem(.flexible())],spacing:8){
                 ForEach(starters.indices,id:\.self){i in
@@ -18,100 +18,96 @@ extension Setup {
                             draft.rule.wrappedValue = nil
                         }
                     } label:{
-                        let accent = [Color.blueInk,.violet,.white,.leaf][i%4]
+                        let accent = hues[i%3]
                         VStack(spacing:6) {
-                            Image(systemName:item.icon).font(.system(size:21,weight:.medium))
-                                .foregroundStyle(on ? Color.night:accent)
+                            Image(systemName:item.icon).icon(21,.medium)
+                                .foregroundStyle(on ? Color.paper:accent)
                             Text(item.name).headline(21)
                         }.padding(12).frame(maxWidth:.infinity,minHeight:72)
-                            .foregroundStyle(on ? Color.night:.ink)
+                            .foregroundStyle(on ? Color.paper:.ink)
                             .background(on ? accent:Color.panel,in:RoundedRectangle(cornerRadius:20))
                             .overlay(alignment:.topTrailing) {
                                 if on {
-                                    Image(systemName:"checkmark.circle.fill").foregroundStyle(Color.night)
+                                    Image(systemName:"checkmark.square.fill").foregroundStyle(Color.paper)
                                         .padding(10).transition(.scale.combined(with:.opacity))
                                 }
                             }
                     }.accessibilityLabel(item.name).accessibilityAddTraits(on ? .isSelected:[])
                 }
             }.animation(.bouncy,value:p.starter).sensoryFeedback(.selection,trigger:p.starter)
-        case 2:
+        case .minute:
             heading(starter.task+".",starter.details)
-            MiniSession(starter:starter,end:$end).padding(.top,18)
-        case 3:
+            MiniSession(starter:starter,end:$end).padding(.top,10)
+        case .win:
             let finished = store.tasks(for:store.id).contains { $0.title == starter.task && $0.done }
-            heading(finished ? "One thing down." : "Try a lighter day.",finished ? "You did it. That first task is checked off in Today." : "Here’s a 15-minute routine you can start with.")
-            if finished {Label(starter.task,systemImage:"checkmark.circle.fill").foregroundStyle(Color.leaf).font(.label(16,.medium))}
-            Text("Your 15-minute plan").headline(23).padding(.top,10)
-            ForEach(0..<3){i in
-                HStack {
-                    Badge(icon:icons[i],color:hues[i],side:42)
-                    Text([p.move.rawValue,p.focus.clean.isEmpty ? "Finish one open task":p.focus,p.skill.clean.isEmpty ? "Practice a skill":p.skill][i]).font(.label(16,.medium))
+            heading(finished ? "One thing down." : "Try a lighter day.",finished ? "Tor felt that. Build your own routine, or start now with 15 minutes a day." : "Build your own routine, or start now with 15 minutes a day.")
+        default:
+            heading("Meet Tor.","Tor runs on your day. Every small thing you finish charges Tor up.")
+        }
+    }
 
-                    Text("5 min").foregroundStyle(Color.ash)
-                }
-            }
-        case 4:
+    @ViewBuilder var time:some View {
+        switch page {
+        case .goal:
             heading("What do you want more time for?")
             LazyVGrid(columns:[GridItem(.flexible()),GridItem(.flexible())],spacing:8) {
                 ForEach(Goal.allCases,id:\.self){goal in
                     choice(goal.rawValue,goal.icon,p.goal==goal){draft.goal.wrappedValue = goal}
                 }
             }
-            InsightNote(icon:p.goal.icon,color:landscape.accent,title:"Your plan changes with you",detail:p.goal == .routine ? "Movement, focused work and practice get equal time." : "We’ll give your priority the biggest block, with two smaller sessions around it.")
-        case 5:
+        case .scrolling:
             let mins = p.screenMinutes ?? 120
-            heading("How much of your day goes to scrolling?","Use your best estimate. You can check Screen Time in Settings.")
-            Dial(value:Double(mins)/600,title:"\(mins/60)h \(mins%60)m",caption:"per day").frame(maxWidth:.infinity).padding(.top,16)
+            heading("How much of your day goes to scrolling?","A guess is fine.")
+            Text(mins%60 == 0 ? "\(mins/60) h":"\(mins/60) h \(mins%60) min").font(.display(56)).tracking(-1.7).monospacedDigit()
+                .contentTransition(.numericText()).foregroundStyle(landscape.accent).padding(.top,14)
             Slider(value:Binding(get:{Double(p.screenMinutes ?? 120)},set:{ n in
                 draft.screenMinutes.wrappedValue = Int(n)
                 if n>0 && (p.redirect ?? 30)>Int(n) {draft.redirect.wrappedValue = Int(n)}
             }),in:0...600,step:30).sensoryFeedback(.selection,trigger:mins)
-            HStack {Text("None");Spacer();Text("10 hours")}.foregroundStyle(Color.ash).small()
-            Text("That’s \(Double(mins)*7/60, specifier:"%.1f") hours each week.").headline(21)
-        case 6:
+            Text("That’s \(Double(mins)*7/60, specifier:"%.1f") hours each week.").foregroundStyle(Color.ash)
+        case .feeling:
+            heading("How does it leave you?")
+            pick(Charge.feelings,["sun.max","wind","square.grid.3x3","clock","battery.25"],draft.feeling)
+        case .score:
+            heading("Your starting number.")
+            ChargeMeter(level:p.startingCharge,note:"Based on your scrolling and how it leaves you.").padding(.horizontal,10)
+            Text("Each day starts here. To-dos, chores and challenges fill the rest.").foregroundStyle(Color.ash).padding(.top,6)
+        case .trade:
             let n = p.redirect ?? 30
             heading(p.screenMinutes == 0 ? "What can you set aside?" : "How much time can you reclaim?","Start with an amount you can keep on a busy day.")
-            Text("\(n) min").headline(50).contentTransition(.numericText()).foregroundStyle(landscape.accent).padding(.top,28)
+            Text("\(n) min").font(.display(56)).tracking(-1.7).contentTransition(.numericText()).foregroundStyle(landscape.accent).padding(.top,14)
             let values = [15,30,45,60,90].filter{p.screenMinutes == 0 || $0 <= (p.screenMinutes ?? 120)}
             HStack {
                 ForEach(values,id:\.self){num in
                     Button {withAnimation{draft.redirect.wrappedValue = num}} label:{
-                        Text("\(num)").font(.label(16,.bold)).frame(maxWidth:.infinity,minHeight:48).foregroundStyle(n==num ? Color.night:.ink).background(n==num ? Color.white:.panel,in:Capsule())
+                        Text("\(num)").font(.label(16,.bold)).frame(maxWidth:.infinity,minHeight:48).foregroundStyle(n==num ? Color.paper:.ink).background(n==num ? landscape.accent:.panel,in:RoundedRectangle(cornerRadius:12))
                     }.accessibilityLabel("\(num) minutes")
                 }
             }
             if p.screenMinutes != 0 {
                 let total = max(p.screenMinutes ?? 120,n)
-                GeometryReader {g in
-                    HStack(spacing:0){
-                        Rectangle().fill(landscape.accent).frame(width:g.size.width*CGFloat(n)/CGFloat(total))
-                        Rectangle().fill(Color.line)
-                    }.clipShape(Capsule())
-                }.frame(height:16).padding(.top,20)
-                HStack {Text("\(n) min for you").foregroundStyle(landscape.accent); Spacer();Text("\(total-n) min scrolling").foregroundStyle(Color.ash)}.small(14)
+                Meter(value:Double(n)/Double(total),color:landscape.accent,height:16).padding(.top,14)
+                Text("\(n) min for you, \(total-n) min still scrolling").foregroundStyle(Color.ash)
             }
         default:
             let n = p.minutes
-            heading("Your week, rebalanced.")
-            Text((Double(n)*7/60).formatted(.number.precision(.fractionLength(0...2)))+" hours").headline(47).foregroundStyle(Color.leaf)
-            Text("That’s \(n) minutes a day for a week. Here’s how we’d split the time for your goal.").foregroundStyle(Color.ash)
+            heading("Your week, rebalanced.","\(n) minutes a day, split around your goal.")
+            Text((Double(n)*7/60).formatted(.number.precision(.fractionLength(0...2)))+" hours").font(.display(48)).tracking(-1.4).foregroundStyle(landscape.accent)
             WeekChart(p:p)
-            ForEach(0..<3){i in
-                HStack {
-                    Circle().fill(lights[i]).frame(width:10)
-                    Text(labels[i])
-
-                    Text("\(p.lengths[i]*7) min").font(.label(16,.semibold))
+            HStack(spacing:14) {
+                ForEach(0..<3){i in
+                    HStack(spacing:6) {
+                        RoundedRectangle(cornerRadius:3).fill(lights[i]).frame(width:12,height:12)
+                        Text(labels[i]).font(.label(14))
+                    }
                 }
             }
-            InsightNote(icon:"arrow.triangle.swap",color:.blueInk,title:"Your weekly target",detail:"This is a target based on your \(n)-minute choice. Reset helps you schedule it and track what you actually finish.")
         }
     }
 
-    @ViewBuilder var build:some View {
-        switch step {
-        case 8:
+    @ViewBuilder var day:some View {
+        switch page {
+        case .barrier:
             heading("What usually gets in the way?")
             VStack(spacing:5) {
                 ForEach(Barrier.allCases,id:\.self){b in
@@ -125,89 +121,94 @@ extension Setup {
                     }
                 }
             }
-        case 9:
+        case .rule:
             heading("Make a rule for that moment.","We’ll show this before \(labels[p.barrier.slot].lowercased()). Tap the rule to make it yours.")
             VStack(spacing:18){
-                Image(systemName:p.barrier.icon).font(.system(size:32)).foregroundStyle(Color.white)
+                Image(systemName:p.barrier.icon).icon(32).foregroundStyle(landscape.accent)
                 Text(p.barrier.title).font(.display(24))
                 TextField("My rule",text:Binding(get:{p.rule ?? p.barrier.cue},set:{draft.rule.wrappedValue = String($0.prefix(160))}),axis:.vertical).lineLimit(2...6).font(.label(17,.medium)).focused($typing)
 
                 Button("Use suggested rule"){draft.rule.wrappedValue = nil;typing = false}.font(.label(14,.medium)).foregroundStyle(Color.leaf)
             }.padding(22).frame(maxWidth:.infinity).background(Color.mintWash,in:RoundedRectangle(cornerRadius:24))
-        case 10:
-            heading("When does your day start?","\(p.move.rawValue) · \(p.lengths[0]) minutes")
+        case .wake:
+            heading("When does your day start?")
             TimeChoice(label:"Wake time",minutes:draft.times[0],prominent:true)
             SoundPicker(profile:draft)
-        case 11:
-            heading("Start with movement.","You have \(p.lengths[0]) minutes at \(clock(p.times[0])).")
+        case .move:
+            heading("Start with movement.","\(p.lengths[0]) minutes at \(clock(p.times[0])).")
             LazyVGrid(columns:[GridItem(.flexible()),GridItem(.flexible())],spacing:7){
                 ForEach(Move.allCases,id:\.self){m in
                     choice(m.rawValue,m.icon,p.move==m){draft.move.wrappedValue = m}
                 }
             }
-            Text("Where?").headline(21)
+        case .place:
+            heading("Where will you do it?")
             FlowChips(examples:["At home","At the gym","Outdoors","At school","At work","At the park","At a studio","Somewhere else"],value:optional(draft.place))
-        case 12:
-            heading("What needs your full attention?","Choose a project for your \(p.lengths[1])-minute work session.")
-            field("My project",draft.focus,p.goal.focus+["Write a book","Apply for jobs","Learn a language","Plan my week","Organize files","Edit a video","Prep a presentation","Read a chapter","Research a topic","Write a proposal","Clear my inbox"])
-        case 13:
-            heading("How will you start?","Set the first action for “\(p.titles[1])”.")
-            field("My first action",optional(draft.nextAction),["Open my notes","Write an outline","Clear my desk","Make a checklist","Set a deadline","Read the brief","Open my editor","Draft a paragraph","Gather materials","List three ideas"])
-            HStack {
-                Image(systemName:"play.circle.fill").font(.largeTitle).foregroundStyle(hues[1])
-                VStack(spacing:6) {
-                    Text("\(clock(p.times[1])) · \(p.lengths[1]) min").small().foregroundStyle(Color.ash)
-                    Text((p.nextAction ?? "").clean.isEmpty ? p.titles[1] : p.nextAction!).headline(21)
-                }
-
-            }.padding(.vertical,22).tile()
-        case 14:
-            heading("Pick a skill to practice.","We’ll build your first seven sessions.")
-            field("Choose below or type your own",draft.skill)
-            SkillGrid(value:draft.skill).onChange(of:p.skill){typing = false}
-        case 15:
-            heading("Where are you starting with \(p.titles[2])?")
-            pick(["Just starting","Some experience","Already practicing"],["circle","circle.lefthalf.filled","circle.fill"],draft.level)
-            Text("What would you like to accomplish?").headline(22).padding(.top,16)
-            field("Optional milestone",optional(draft.milestone),["Make a portfolio","Finish a project","Share my work","Practice daily","Teach a friend","Record a demo","Enter a contest","Pass an exam"])
+        case .project:
+            heading("What needs your full attention?","Pick a project for your \(p.lengths[1])-minute work session.")
+            field("My project",draft.focus,p.goal.focus+["Write a book","Apply for jobs","Plan my week","Organize files","Edit a video","Read a chapter","Clear my inbox"])
         default:
-            heading("Your first week of \(p.titles[2]).","Tap a day to see its exercise. Today’s exercise will appear in Focus.")
-            Week(p:p)
-            if let goal = p.milestone,!goal.clean.isEmpty {Label(goal,systemImage:"flag.fill").foregroundStyle(Color.ash)}
+            heading("How will you start?","The first action for “\(p.titles[1])”.")
+            field("My first action",optional(draft.nextAction),["Open my notes","Write an outline","Clear my desk","Make a checklist","Set a deadline","Read the brief","Open my editor","List three ideas"])
         }
     }
-    @ViewBuilder var finish:some View {
-        switch step {
-        case 17:
-            heading("Make the time fit.","Your goal is to \(p.goal.rawValue.lowercased()). Choose a daily time budget.")
-            Budget(p:draft).padding(.top,12)
-            if p.minutes != p.redirect {Text("You chose \(p.redirect ?? 30) minutes earlier. This plan uses \(p.minutes) minutes.").foregroundStyle(Color.ash)}
-        case 18:
-            heading("Put it on the clock.","Tap a start time to fit each block around your day.")
-            Schedule(p:draft)
-            if p.barrier == .plans {Label("Try practicing before you go out.",systemImage:"moon").foregroundStyle(Color.ash)}
-        case 19:
-            heading("End with one question.","Choose a nightly journal prompt.")
-            pick(["What went well?","What distracted me?","What did I learn?","What will I do tomorrow?","What felt difficult?","What gave me energy?","What am I grateful for?","What can I simplify?"],["sun.max","scope","book","arrow.turn.down.right","mountain.2","bolt","heart","minus.circle"],draft.checkIn)
-            field("First name (optional)",draft.name,limit:18)
-        case 20:
-            heading("Want a nudge at the right time?")
-            AlertSample(p:p)
-            if p.wakeAlarm == true {Text("Your daily alarm is separate from these reminders.").font(.label(13)).foregroundStyle(Color.blueInk)}
-            Text("Allow notifications for reminders and timers. You can change them anytime in Plan.").foregroundStyle(Color.ash)
-        case 21:
-            heading("Small sessions. A bigger life.")
-            Text((Double(p.minutes*p.days)/60).formatted(.number.precision(.fractionLength(0...1)))+" hours").headline(53).foregroundStyle(Color.leaf)
-            Text("If you complete all three sessions for \(p.days) days, here’s how much time you’ll spend on each.").foregroundStyle(Color.ash)
-            Comparison(p:p).padding(.top,20)
+
+    @ViewBuilder var habits:some View {
+        switch page {
+        case .skill:
+            heading("Pick a skill to practice.")
+            field("Choose below or type your own",draft.skill)
+            SkillGrid(value:draft.skill).onChange(of:p.skill){typing = false}
+        case .level:
+            heading("Where are you starting with \(p.titles[2])?")
+            pick(["Just starting","Some experience","Already practicing"],["square","square.lefthalf.filled","square.fill"],draft.level)
+        case .milestone:
+            heading("What would you like to accomplish?")
+            field("Optional milestone",optional(draft.milestone),["Make a portfolio","Finish a project","Share my work","Practice daily","Teach a friend","Record a demo","Enter a contest","Pass an exam"])
+        case .chores:
+            heading("Which chores pile up?","Pick up to four. Each one charges Tor.")
+            LazyVGrid(columns:[GridItem(.flexible()),GridItem(.flexible())],spacing:9) {
+                ForEach(Charge.choreOptions,id:\.self) { chore in
+                    let on = p.dailyChores.contains(chore)
+                    choice(chore,"house",on) {
+                        var list = p.dailyChores
+                        if on {list.removeAll{$0 == chore}} else if list.count < 4 {list.append(chore)}
+                        draft.chores.wrappedValue = list
+                    }
+                }
+            }
         default:
-            heading(p.name.clean.isEmpty ? "Your day is ready." : "Your day is ready, \(p.name.clean).","\(p.minutes) minutes · 3 sessions")
+            heading("Your first week of \(p.titles[2]).","Tap a day to see its exercise.")
+            Week(p:p)
+        }
+    }
+
+    @ViewBuilder var wrapUp:some View {
+        switch page {
+        case .budget:
+            heading("Make the time fit.","Choose a daily time budget.")
+            Budget(p:draft)
+        case .schedule:
+            heading("Put it on the clock.","Tap a time to change it.")
+            Schedule(p:draft)
+            if p.barrier == .plans {Text("Try practicing before you go out.").foregroundStyle(Color.ash)}
+        case .prompt:
+            heading("End with one question.","Choose a nightly journal prompt.")
+            pick(["What went well?","What distracted me?","What did I learn?","What will I do tomorrow?","What felt difficult?","What gave me energy?","What am I grateful for?","What can I simplify?"],["sun.max","scope","book","arrow.turn.down.right","mountain.2","bolt","heart","minus.square"],draft.checkIn)
+        case .name:
+            heading("What should we call you?","First name is fine.")
+            field("First name (optional)",draft.name,limit:18)
+        case .alerts:
+            heading("Want a nudge at the right time?","You can change this anytime in Plan.")
+            AlertSample(p:p)
+        case .projection:
+            heading("Small sessions. A bigger life.","If you finish all three sessions for \(p.days) days.")
+            Text((Double(p.minutes*p.days)/60).formatted(.number.precision(.fractionLength(0...1)))+" hours").font(.display(52)).tracking(-1.5).foregroundStyle(landscape.accent)
+            Comparison(p:p).padding(.top,6)
+        default:
+            heading(p.name.clean.isEmpty ? "Your day is ready." : "Your day is ready, \(p.name.clean).","Three sessions and \(p.dailyChores.count) chores to fill Tor to 100.")
             PlanList(p:p)
-            Text("First practice").small(15).foregroundStyle(Color.ash)
-            Text(p.practice[0]).headline(21)
-            Button("Adjust schedule"){go(18)}.foregroundStyle(landscape.accent).font(.label(16,.semibold)).frame(minHeight:44)
-            ResetPass(p:p)
-            WeekInvite(profile:p)
+            Button("Adjust schedule"){go(.schedule)}.foregroundStyle(landscape.accent).font(.label(16,.semibold)).frame(minHeight:44)
         }
     }
 }
@@ -243,15 +244,15 @@ struct SkillGrid:View {
             HStack {
                 Image(systemName:"magnifyingglass").foregroundStyle(Color.ash)
                 TextField("Search \(skills.count) skills",text:$search).submitLabel(.search)
-                if !search.isEmpty {Button {search = ""} label:{Image(systemName:"xmark.circle.fill")}.accessibilityLabel("Clear search")}
+                if !search.isEmpty {Button {search = ""} label:{Image(systemName:"xmark.square.fill")}.accessibilityLabel("Clear search")}
             }.font(.label(14)).tile()
             ScrollView(.horizontal,showsIndicators:false) {
                 HStack {
                     ForEach(["All","Creative","Tech","Music","Career","Life"],id:\.self){ name in
                         Button {category = name; search = ""} label:{
-                            Text(name).small(12).padding(.horizontal,13).frame(height:34)
-                                .foregroundStyle(category == name ? Color.black:.ink)
-                                .background(category == name ? scene.accent:Color.panel,in:Capsule()).frame(height:44)
+                            Text(name).small(14).padding(.horizontal,14).frame(minHeight:36)
+                                .foregroundStyle(category == name ? Color.paper:.ink)
+                                .background(category == name ? scene.accent:Color.panel,in:RoundedRectangle(cornerRadius:11)).frame(minHeight:44)
                         }
                     }
                 }
@@ -265,13 +266,13 @@ struct SkillGrid:View {
                     let on = value == skill.name
                     Button {value = skill.name} label:{
                         HStack(spacing:7) {
-                            Image(systemName:on ? "checkmark.circle.fill":skill.icon)
-                                .foregroundStyle(on ? Color.night:skill.color).frame(width:19)
+                            Image(systemName:on ? "checkmark.square.fill":skill.icon)
+                                .foregroundStyle(on ? Color.paper:skill.color).frame(width:19)
                                 .contentTransition(.symbolEffect(.replace)).symbolEffect(.bounce,value:on)
                             Text(skill.name).font(.label(13,.medium)).multilineTextAlignment(.center)
 
                         }.padding(.horizontal,10).frame(maxWidth:.infinity,minHeight:46)
-                            .foregroundStyle(on ? Color.night:.ink)
+                            .foregroundStyle(on ? Color.paper:.ink)
                             .background(on ? scene.accent:Color.panel,in:RoundedRectangle(cornerRadius:13))
 
                     }.accessibilityLabel(skill.name).accessibilityAddTraits(on ? .isSelected:[])
@@ -284,7 +285,7 @@ struct Skill {
     let name,icon,group:String
     let lessons:[String]
     var color:Color {
-        switch group {case "Creative":.violet;case "Tech":.blueInk;case "Music":.pink;case "Career":.white;default:.leaf}
+        switch group {case "Creative","Tech":.violet;case "Music":.coral;default:.leaf}
     }
     init(_ name:String,_ icon:String,_ group:String,_ lessons:[String] = []) {
         self.name=name;self.icon=icon;self.group=group;self.lessons=lessons
@@ -309,7 +310,7 @@ let skills:[Skill] = [
     Skill("Marketing", "megaphone", "Career", ["Define an audience.", "List three needs.", "Choose one channel.", "Draft a post.", "Make a visual.", "Pick a success measure.", "Plan a second post."]),
     Skill("Leadership", "person.3", "Career", ["Choose a team goal.", "Write a clear brief.", "Assign roles on paper.", "List blockers.", "Draft a check-in question.", "Practice giving feedback.", "Outline a retrospective."]),
     Skill("Negotiation", "bubble.left.and.bubble.right", "Career", ["Outline a mock deal.", "Set a walk-away point.", "List shared goals.", "Write an opening offer.", "Practice a counteroffer.", "Draft a compromise.", "Summarize agreed terms."]),
-    Skill("Interviewing", "person.crop.circle", "Career", ["Choose a job description.", "List matching strengths.", "Outline a challenge.", "Describe your actions.", "Quantify the outcome.", "Record your answer.", "Shorten it to one minute."]),
+    Skill("Interviewing", "person.crop.square", "Career", ["Choose a job description.", "List matching strengths.", "Outline a challenge.", "Describe your actions.", "Quantify the outcome.", "Record your answer.", "Shorten it to one minute."]),
     Skill("Entrepreneurship", "lightbulb", "Career", ["Name a customer problem.", "Describe a buyer.", "List alternatives.", "Sketch a solution.", "Draft a customer question.", "Outline a small test.", "Define a reason to keep going."]),
     Skill("Python", "terminal", "Tech", ["Print a name.", "Store a number.", "Write an if statement.", "Loop over a list.", "Define a function.", "Count words in a sentence.", "Test an empty sentence."]),
     Skill("Web design", "globe", "Tech", ["Sketch a page.", "Write a heading in HTML.", "Style a button.", "Add navigation.", "Build a flexible layout.", "Test a narrow screen.", "Check keyboard navigation."]),

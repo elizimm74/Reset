@@ -4,21 +4,25 @@ Run the Reset scheme in Xcode on an iPhone simulator with iOS 17 or later. For a
 
 ## Setup
 
-Full-width illustrated landscapes anchor the 23 onboarding screens and five main tabs. The welcome and completed day use violet dusk. Today and Focus change with the activity, from a rose sunrise to blue peaks to a mint lake. Plan uses the forest. Journal starts on the coast and changes with the selected mood. Progress uses different scenes for Week, Calendar and Challenge. White primary actions, colored selections and solid silhouettes keep the interface legible. Reduced Motion turns off the twinkling stars and scene transitions.
+Every screen, from onboarding to the five main tabs, uses daytime landscapes on one white background, with rounded, borderless glass buttons. Tor, a battery on its side with a face, stands in the middle of Today and Focus. The charge fills from left to right and is the day’s number, so there is no second bar. One main color (violet) marks actions and selections, with pink and green in support. Reduce Motion stills Tor and the scene transitions.
 
-Design references: [Rift's onboarding sequence](https://screensdesign.com/apps/rift-secret-flights/) and [QUITTR's onboarding walkthrough](https://shotik.app/teardowns/quittr). The adaptation focuses on early value, short questions, a visible personalized result and clear next actions. Conversion performance has not been measured; projections are based on the user's inputs, not promised outcomes.
+Design references: [Brainrot](https://apps.apple.com/us/app/brainrot-screen-time-control/id6744338972) for putting one character and one number at the center, [Rift's onboarding sequence](https://screensdesign.com/apps/rift-secret-flights/) and [QUITTR's onboarding walkthrough](https://shotik.app/teardowns/quittr). Tor, the scenes and the copy are Reset's own. Conversion performance has not been measured; projections are based on the user's inputs, not promised outcomes.
 
-Tap **Start a one-minute reset** and choose a problem. The first task has an optional timer. Finishing it adds a checked task to Today. Skip bypasses the task. On first launch choose a 15-minute plan immediately or continue through all 22 steps. Setup saves as you go on first launch. To go through the entire flow again with a saved routine, open **Plan → Preferences → Revisit onboarding**. The close button returns to the current plan. Any one-minute action marked done is saved immediately. The final save applies changes. Existing users can also launch with the argument `-showResetSetup` for a one-time preview.
+## Tor's number
+
+`Reset/Charge.swift` holds the rules. Hours of scrolling and how it leaves you set a starting number from 15 to 60. Each day begins there. Sessions, chores, challenges, extra tasks and a journal entry add points, and 75 points fill the bar to 100. A day offers more than 75, so one miss never rules out a full bar. The number comes from what you check off. It does not read Screen Time.
+
+Tap **Start a one-minute reset** and choose a problem. The first task has an optional timer. Finishing it adds a checked task to Today. Skip bypasses the task. On first launch choose a 15-minute plan immediately or continue through all 30 pages, with one question on each. Setup saves as you go on first launch. To go through the entire flow again with a saved routine, open **Plan → Preferences → Revisit onboarding**. The close button returns to the current plan. Any one-minute action marked done is saved immediately. The final save applies changes. Existing users can also launch with the argument `-showResetSetup` for a one-time preview.
 
 The detailed route includes a custom obstacle rule, an editable daily split, and seven practice exercises. The 40 built-in skills have individual seven-day plans. Search across all skills, browse five categories, or enter a custom skill. Other topics use a general practice template. After seven days the sequence repeats. Your goal sets the time split. The priority gets about half of your minutes, or you can split the time evenly with Build consistency. The scrolling estimate and daily target give a weekly projection. The six-month chart assumes daily completion for the next six calendar months. Editing the time budget changes that forecast.
 
 ## Daily use
 
-- **Today** shows the next session, planned minutes completed and a daily progress ring. Tap the ring for Progress, the notebook for Journal or the clock for alarms. Hide done filters completed activities. Tap the illustration for the next timer, or check off an activity directly. The completed-day illustration opens Journal. Challenges & extra tasks opens optional activities.
-- **Plan** includes the weekly exercises and lets you edit the routine without repeating setup, add tasks for today or tomorrow, and toggle local notifications. Changing an activity or its duration clears that checkmark for today and stops the active timer.
-- **Focus** guides movement through a timed warm-up, rounds and a cooldown. Expand Workout steps to see the full sequence. The timer places the countdown over the current landscape. The scene gains color as your timer advances. Choose 5, 15, 25 minutes or your planned length. Paused sessions preserve their chosen duration across launches. Only one timer runs at once.
+- **Today** shows Tor, the day’s number, and one button for the next session. Below are the three sessions and your chores. Tap a session to open its timer, or check it off directly. Tap Tor for a hop. Challenges & extra tasks opens optional activities.
+- **Plan** shows the routine, Edit routine, alarm settings, and tasks for today or tomorrow. Practice exercises and Preferences (reminders, Revisit onboarding) are folded away below. Changing an activity or its duration clears that checkmark for today and stops the active timer.
+- **Focus** guides movement through a timed warm-up, rounds and a cooldown. Expand Workout steps to see the full sequence. The countdown sits under Tor with a flat progress bar. Starting folds the length buttons into the main one, and a reset button splits off beside Pause. The app blocker is here too. Choose 5, 15, 25 minutes or your planned length. Paused sessions preserve their chosen duration across launches. Only one timer runs at once.
 - **Journal** saves titles, moods and notes by date. Turn pages with the arrows or open the books icon to search by title, date or text. Choose a past date to read or edit an entry.
-- **Progress** separates Week, Calendar and Challenge. Week includes the activity chart, levels and milestones. Each checked routine session earns 20 XP, a full day adds 20, a daily challenge earns 10, and a written journal entry earns 10 per day. Undoing a completion removes its points. Every 200 XP adds a level. Plan minutes reflect scheduled durations, even when a shorter timer is used. Extra tasks do not earn XP.
+- **Progress** separates Week, Calendar and Challenge. Week shows Tor’s number for each of the last seven days, your level and three totals. Each checked routine session earns 20 XP, a full day adds 20, a daily challenge earns 10, and a written journal entry earns 10 per day. Undoing a completion removes its points. Every 200 XP adds a level. Plan minutes reflect scheduled durations, even when a shorter timer is used. Extra tasks do not earn XP.
 
 ## Personal sounds
 
@@ -40,13 +44,21 @@ Use Product → Test to run the unit and interface tests. The onboarding test us
 
 The tests cover all eight landscape assets, font registration, the clock and sound pickers, routine editing, the full onboarding flow, all five tabs, progress views, mood selection, challenge completion and the 25-minute timer. UI tests use separate local data. Conversion performance and physical-device behavior need separate testing.
 
+## Liquid Glass
+
+Glass is for controls. Lists, cards and other content stay flat. The helpers are in `Reset/Art.swift`: `resetGlass` and `soft` draw a rounded glass button, `GlassGroup` puts neighbors on one layer, `morph` names a piece so it can flow into another, and `morphSource` with `morphSheet` grow a sheet out of the button that opened it. From iOS 26 sheets, bars and the tab bar use the system’s glass, and the tab bar folds while you scroll down. iOS 17 and 18 use material and plain fades. The system settings for transparency and motion apply to all of it.
+
+## Automatic builds
+
+`.github/workflows/ios.yml` builds the app on GitHub’s Mac runners and runs the unit and interface tests on iOS 27 and iOS 26. Open a finished run under Actions to download its screenshots.
+
 ## Typography
 
 The app ships one variable typeface, Bricolage Grotesque. ExtraBold sets the landscape titles and timer. The same family supplies body text, actions, segmented choices and tab labels. System pickers, alerts and SF Symbols use iOS rendering. The font and SIL Open Font License are bundled locally. Xcode excludes the older typefaces from the target.
 
 ## Artwork
 
-Run `xcrun swift Design/Scenery.swift` in this directory to regenerate the icon and eight 1500 × 1050 landscapes on macOS. The app uses the checked-in artwork directly. Each image has a solid sky and lower edge matched to the screen. Keep the sky values in `Reset/Identity.swift` in sync with the palettes in the generator.
+Run `xcrun swift Design/Scenery.swift` in this directory to regenerate the icon and landscapes on macOS. Each of the eight scenes has a bright and a night image, 1500 × 1050, stored as light and dark appearances of one asset. The app is locked to light, so only the bright set shows. Its skies are white, the same as the page. The app uses the checked-in artwork directly. Each image has a flat sky at the top crop and a lower edge that matches the page. Keep the sky values in `Reset/Identity.swift` in sync with the palettes in the generator. `Color.pair` in `Reset/Art.swift` holds the two color sets. Tor is drawn in code in `Reset/Tor.swift`.
 
 ## Preview
 
@@ -63,3 +75,7 @@ For device builds select the same signing team for Reset and TimerWidget. With L
 ## Screen Time
 
 The Reset app target uses Config/Reset.entitlements for Family Controls. Use a provisioning profile with Family Controls on a physical iPhone. From Today or Focus open App blocker, allow individual Screen Time access, select distractions and start blocking. Check that a chosen app is shielded, return to Reset and tap Stop blocking, then confirm access is restored. The selection is stored locally. Blocking is manual and independent of the session timer. The account holder needs Apple’s Family Controls distribution approval before release.
+
+## Onboarding planning
+
+Open [the onboarding map](Design/Onboarding-map.html) in a browser to review all 30 pages, reorder the proposed flow, write notes and mark screens for revision. Notes are saved in that browser. Export the JSON plan to share it or keep a backup. The board is a planning tool and does not modify the SwiftUI flow.

@@ -4,6 +4,7 @@ import ManagedSettings
 
 struct BlockerButton: View {
     @State private var showing = false
+    @Namespace private var glass
     @AppStorage("shieldEnabled") private var enabled = false
     @ObservedObject private var auth = AuthorizationCenter.shared
     var body: some View {
@@ -11,8 +12,8 @@ struct BlockerButton: View {
             Label(enabled && auth.authorizationStatus == .approved ? "Blocking on" : "App blocker",
                   systemImage:enabled && auth.authorizationStatus == .approved ? "lock.shield.fill":"shield")
                 .font(.label(14,.bold)).padding(.horizontal,16).frame(minHeight:44).resetGlass()
-        }.accessibilityIdentifier("appBlocker")
-        .sheet(isPresented:$showing) { BlockerPanel() }
+        }.morphSource("blocker",in:glass).accessibilityIdentifier("appBlocker")
+        .sheet(isPresented:$showing) { BlockerPanel().morphSheet("blocker",in:glass) }
     }
 }
 
@@ -46,7 +47,7 @@ private struct BlockerPanel:View {
         NavigationStack {
             ScrollView {
                 VStack(spacing:20) {
-                    Image(systemName:enabled ? "lock.shield.fill":"shield").font(.system(size:48)).foregroundStyle(Color.violet)
+                    Image(systemName:enabled ? "lock.shield.fill":"shield").icon(48).foregroundStyle(Color.violet)
                     Text("App blocker").headline(30)
                     Text("Block selected apps, categories and websites until you turn blocking off here. Ending a timer won’t unblock them.")
                         .foregroundStyle(Color.ash)
@@ -76,9 +77,9 @@ private struct BlockerPanel:View {
                     if enabled {Action(title:"Stop blocking") {stop()}}
                     if !errorMessage.isEmpty {Text(errorMessage).foregroundStyle(Color.ash)}
                 }.padding(24).multilineTextAlignment(.center)
-            }.background(Color.night.ignoresSafeArea())
+            }.background(Color.paper.ignoresSafeArea())
             .toolbar {ToolbarItem(placement:.confirmationAction) {Button("Done"){dismiss()}}}
-        }.preferredColorScheme(.dark)
+        }
         .onAppear {
             if let value = try? JSONDecoder().decode(FamilyActivitySelection.self,from:saved) {selection = value}
             if auth.authorizationStatus == .denied {stop(); saved = Data(); selection = FamilyActivitySelection()}

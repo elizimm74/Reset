@@ -11,6 +11,7 @@ struct SessionView: View {
     var i:Int { selection }
     var scene:Landscape { .forSession(i) }
     @State var replace = false
+    @Namespace private var glass
     @State var minutes = 0
     var p: Profile {store.profile}
     var active: Session? { store.data.session?.slot == i ? store.data.session:nil }
@@ -19,67 +20,36 @@ struct SessionView: View {
             let total = active?.total ?? Double((minutes == 0 ? p.lengths[i]:minutes)*60)
             let left = active?.left(c.date) ?? total
             let elapsed = total > 0 ? min(1,max(0,1-left/total)):1
-            let saturation = active == nil ? 1:0.72+0.28*elapsed
             ScrollView(showsIndicators:false) {
-                VStack(spacing:12) {
-                    ZStack(alignment:.top) {
-                        LandscapeArt(scene:scene,framing:.standard)
-                            .saturation(saturation)
-                            .contentTransition(.opacity)
-                            .animation(still ? nil:.smooth(duration:0.32),value:scene)
-                        VStack(spacing:5) {
-                            Color.clear.aspectRatio(1 / LandscapeFrame.standard.textStart,contentMode:.fit)
-                            Text(left == 0 ? "SESSION FINISHED" : p.titles[i])
-                                .small(16).foregroundStyle(.white).lineLimit(2).padding(.horizontal,12).padding(.vertical,4).background(Color.night,in:Capsule()).padding(.horizontal,16)
-                            Text(duration(left)).font(.display(54)).tracking(-1.7)
-                                .contentTransition(.numericText(countsDown:true))
-                                .animation(still ? nil:.snappy,value:Int(left)).monospacedDigit()
-                        }
-                    }.allowsHitTesting(false).padding(.horizontal,-18)
+                VStack(spacing:14) {
+                    LandscapeArt(scene:scene,tor:Double(store.charge)).padding(.horizontal,-18)
+                        .animation(still ? nil:.smooth(duration:0.32),value:scene)
+                    VStack(spacing:2) {
+                        Text(left == 0 ? "Session finished" : p.titles[i]).font(.label(17,.bold)).foregroundStyle(scene.accent)
+                        Text(duration(left)).font(.display(64)).tracking(-2)
+                            .contentTransition(.numericText(countsDown:true))
+                            .animation(still ? nil:.snappy,value:Int(left)).monospacedDigit()
+                    }
                     if active != nil {
-                        ProgressView(value:elapsed).tint(scene.accent)
-                            .padding(.horizontal,24).accessibilityLabel("Session progress")
+                        Meter(value:elapsed,color:scene.accent,height:14).padding(.horizontal,14)
+                            .accessibilityElement().accessibilityLabel("Session progress").accessibilityValue("\(Int(elapsed*100)) percent")
                     }
                     if active == nil { SceneSelector(label:"Activity",options:["Move","Work","Practice"],scene:scene,selection:$selection) }
-                    if active == nil && !store.done.contains(i) {
-                        HStack(spacing:7) {
-                            ForEach(Array(Set([5,15,25,p.lengths[i]])).sorted(),id:\.self){n in
-                                Button {withAnimation(.bouncy){minutes = n}} label:{
-                                    Text(n == p.lengths[i] ? "Plan · \(n)m":"\(n)m").font(.label(12,.semibold))
-                                        .frame(maxWidth:.infinity,minHeight:44).foregroundStyle(minutes == n ? Color.night:.ink)
-                                        .background(minutes == n ? scene.accent:.panel,in:Capsule())
-                                }.buttonStyle(Press()).accessibilityLabel("Timer \(n) minutes")
-                                    .accessibilityAddTraits(minutes == n ? .isSelected:[])
-                            }
-                        }
-                    }
-                    if !store.done.contains(i) {
-                        let ended = left == 0
-                        let paused = active?.started == nil
-                        Action(title:ended ? "Start again":active == nil ? "Start timer":paused ? "Resume":"Pause",icon:paused || ended ? "play.fill":"pause.fill") {
-                            if store.data.session != nil && active == nil { replace = true }
-                            else { store.timer(i,minutes:minutes == 0 ? nil:minutes) }
-                        }
-                    }
-                    HStack(spacing:10) {
-                    BlockerButton()
-                    Button {store.toggle(i)} label: {
-                        Text(store.done.contains(i) ? "Undo completion":"Mark complete")
-                            .font(.label(14,.semibold)).lineLimit(1).minimumScaleFactor(0.75)
-                            .frame(maxWidth:.infinity,minHeight:46).contentShape(Rectangle())
-                    }.foregroundStyle(Color.leaf).resetGlass()
-                    }
-                    if i == 0 { MovementGuide(move:p.move,total:total,left:left) }
+                    controls(left:left)
                     if minutes != p.lengths[i] && !store.done.contains(i) {
-                        Text("Completing this counts as \(p.lengths[i]) planned minutes.").font(.label(12)).foregroundStyle(Color.ash)
+                        Text("Counts as your planned \(p.lengths[i]) minutes.").font(.label(14)).foregroundStyle(Color.ash)
                     }
-                    if i != 0 {Text(p.tip(i,day:store.day-1)).foregroundStyle(Color.ash).multilineTextAlignment(.center)}
+                    BlockerButton()
+                    if i == 0 { MovementGuide(move:p.move,total:total,left:left) }
+                    else {
+                        Text(p.tip(i,day:store.day-1)).font(.label(16)).lineSpacing(3).multilineTextAlignment(.center)
+                            .padding(18).frame(maxWidth:.infinity).background(Color.panel,in:RoundedRectangle(cornerRadius:24))
+                    }
                     if i == p.barrier.slot {
                         DisclosureGroup("My reminder") {Text(p.cue).font(.label(16,.medium)).multilineTextAlignment(.center).padding(.vertical,14).tile(selected:true,tint:hues[i])}
                     }
-                    if active != nil { Button("Reset timer") {store.clearTimer()}.foregroundStyle(Color.ash) }
                 }.padding(.horizontal,18).padding(.bottom,18)
-            }.landscapeTop(scene,saturation:saturation)
+            }.landscapeTop(scene)
         }.foregroundStyle(Color.ink)
         .onChange(of:selection,initial:true) {
             minutes = Int((active?.total ?? Double(p.lengths[i]*60))/60)
@@ -89,6 +59,45 @@ struct SessionView: View {
             Button("Switch timer") {store.clearTimer(); store.timer(i,minutes:minutes)}
         }
     }
+    /// Starting folds the lengths into the main button, and Reset timer splits off from it.
+    private func controls(left:Double) -> some View {
+        let done = store.done.contains(i), ended = left == 0, paused = active?.started == nil
+        return GlassGroup(spacing:10) {
+            VStack(spacing:10) {
+                if active == nil && !done {
+                    HStack(spacing:10) {
+                        ForEach(Array(Set([5,15,25,p.lengths[i]])).sorted(),id:\.self){n in
+                            Button {withAnimation(.bouncy){minutes = n}} label:{
+                                Text("\(n) min").font(.label(14,.semibold))
+                                    .frame(maxWidth:.infinity,minHeight:44).foregroundStyle(minutes == n ? Color.white:.ink)
+                                    .soft(minutes == n ? scene.accent:.panel,tint:minutes == n ? scene.accent:nil,radius:22)
+                            }.buttonStyle(Press()).morph("length\(n)",in:glass).accessibilityLabel("Timer \(n) minutes")
+                                .accessibilityAddTraits(minutes == n ? .isSelected:[])
+                        }
+                    }
+                }
+                if !done {
+                    HStack(spacing:10) {
+                        Action(title:ended ? "Start again":active == nil ? "Start timer":paused ? "Resume":"Pause",icon:paused || ended ? "play.fill":"pause.fill") {
+                            if store.data.session != nil && active == nil { replace = true }
+                            else { withAnimation(motion) {store.timer(i,minutes:minutes == 0 ? nil:minutes)} }
+                        }.morph("main",in:glass)
+                        if active != nil {
+                            Button {withAnimation(motion) {store.clearTimer()}} label:{
+                                Image(systemName:"arrow.counterclockwise").icon(17,.semibold)
+                                    .frame(width:76).frame(minHeight:52).resetGlass(26)
+                            }.morph("reset",in:glass).accessibilityLabel("Reset timer")
+                        }
+                    }
+                }
+                Button {withAnimation(motion) {store.toggle(i)}} label: {
+                    Text(done ? "Undo completion":"Mark complete").font(.label(16,.semibold))
+                        .foregroundStyle(Color.leaf).frame(maxWidth:.infinity,minHeight:48).soft(.mintWash)
+                }.morph("complete",in:glass)
+            }
+        }
+    }
+    private var motion:Animation? {still ? nil:.bouncy(duration:0.45)}
 }
 
 extension Move {
@@ -131,22 +140,21 @@ struct MovementGuide:View {
         let index = ends.firstIndex(where:{Double($0)>total-left}) ?? steps.count-1
         let step = steps[index]
         VStack(spacing:9) {
-            HStack {
+            HStack(spacing:10) {
                 Text(left <= 0 ? "Finished":step.title)
-                Spacer()
                 Text(duration(max(0,Double(ends[index])-total+left))).monospacedDigit()
             }.small(15).foregroundStyle(Landscape.dawn.accent)
             Text(left <= 0 ? "Take a moment to recover.":step.cue).font(.label(16,.semibold)).frame(maxWidth:.infinity)
             DisclosureGroup("Workout steps",isExpanded:$expanded) {
                 ForEach(steps.indices,id:\.self) { j in
-                    VStack(alignment:.leading,spacing:4) {
+                    VStack(spacing:4) {
                         Text(steps[j].title+"   "+duration(Double(steps[j].length))).small(14)
                         Text(steps[j].cue).font(.label(14))
-                    }.frame(maxWidth:.infinity,alignment:.leading).multilineTextAlignment(.leading)
+                    }.frame(maxWidth:.infinity).multilineTextAlignment(.center)
                         .foregroundStyle(j == index ? Landscape.dawn.accent:Color.ash).padding(.vertical,6)
                 }
             }.font(.label(14,.bold))
-        }.padding(15).background(Color.panel,in:RoundedRectangle(cornerRadius:18))
+        }.padding(15).background(Color.panel,in:RoundedRectangle(cornerRadius:24))
             .sensoryFeedback(.selection,trigger:index)
     }
 }

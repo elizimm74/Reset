@@ -206,7 +206,7 @@ img:not([hidden]){height:min(calc(100svh - 48px),915px);display:block;pointer-ev
 </noscript>
 <main>
 <aside>
- <div class="brand"><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="14" fill="white"/><path d="M0 19 Q9 25 17 19 T33 17" fill="none" stroke="#08090d" stroke-width="3.8"/></svg>Reset</div>
+ <div class="brand"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M12 1h8a2 2 0 0 1 2 2v2h-12V3a2 2 0 0 1 2-2zM11 4h10a5 5 0 0 1 5 5v17a5 5 0 0 1-5 5H11a5 5 0 0 1-5-5V9a5 5 0 0 1 5-5z" fill="white"/></svg>Reset</div>
  <h1 aria-live="polite"></h1>
  <p>Swipe through the iPhone screens or choose a landscape to explore.</p>
  <small>Jump to a scene</small>

@@ -17,12 +17,14 @@ struct ClockLabel: View {
 }
 struct TimerPanel: View {
     let context:Context
+    /// White on the Lock Screen, like the app. The Dynamic Island is always black.
+    var white = false
     var body:some View {
         let state = context.state
         HStack(spacing:16) {
             VStack(alignment:.leading,spacing:5) {
                 Label(context.isStale ? "Time’s up" : state.end == nil ? "Reset · Paused" : "Reset · Focus",systemImage:"timer")
-                    .font(.caption.bold()).foregroundStyle(.mint)
+                    .font(.caption.bold()).foregroundStyle(white ? Color(red:0.07,green:0.47,blue:0.36):.mint)
                 Text(state.title).font(.headline).lineLimit(1)
             }
             Spacer(minLength:0)
@@ -30,17 +32,17 @@ struct TimerPanel: View {
             if !context.isStale {
                 Button(intent:ToggleResetTimer(context.attributes.token,resume:state.end == nil)) {
                     Image(systemName:state.end == nil ? "play.fill":"pause.fill").frame(width:32,height:32)
-                }.buttonStyle(.borderedProminent).buttonBorderShape(.circle).tint(.mint).foregroundStyle(.black)
+                }.buttonStyle(.borderedProminent).buttonBorderShape(.roundedRectangle(radius:9)).tint(.mint).foregroundStyle(.black)
                   .accessibilityLabel(state.end == nil ? "Resume":"Pause")
             }
-        }.foregroundStyle(.white).padding(14)
+        }.foregroundStyle(white ? Color.black:.white).padding(14)
     }
 }
 @main struct ResetTimerWidget: Widget {
     let link = URL(string:"resettimer://focus")
     var body:some WidgetConfiguration {
         ActivityConfiguration(for:TimerAttributes.self) { context in
-            TimerPanel(context:context).activityBackgroundTint(.black).widgetURL(link)
+            TimerPanel(context:context,white:true).activityBackgroundTint(.white).widgetURL(link)
         } dynamicIsland: { context in
             DynamicIsland {
                 DynamicIslandExpandedRegion(.center) {TimerPanel(context:context)}
