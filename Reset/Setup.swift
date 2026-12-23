@@ -187,11 +187,12 @@ struct Setup: View {
                     Color.clear.frame(height:24)
                     Text("Make room for the things\nyou keep putting off.")
                         .font(.label(small ? 16:18)).lineSpacing(2).foregroundStyle(Color.ash)
-                    Color.clear.frame(height:24)
-                    VStack(spacing:6) {
+                    // Pushes the buttons to the bottom, like every other page.
+                    Spacer(minLength:24)
+                    VStack(spacing:4) {
                         Action(title:"Start a one-minute reset"){go(.meet)}
                         Button("Preview a day"){preview = true}.font(.label(15,.semibold)).foregroundStyle(Color.ash).frame(minHeight:44)
-                    }.padding(.horizontal,19).padding(.bottom,7)
+                    }.padding(.horizontal,19).padding(.bottom,12)
                 }.frame(maxWidth:.infinity,minHeight:g.size.height,alignment:.top)
             }.scrollBounceBehavior(.basedOnSize).landscapeTop(.dusk)
             .overlay(alignment:.topTrailing) {
